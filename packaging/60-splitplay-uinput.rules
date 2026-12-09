@@ -1,0 +1,3 @@
+# splitplay legt virtuelle Xbox-Controller an: Zugriff auf /dev/uinput fuer den angemeldeten Benutzer
+# (dieselbe Regel liefert auch Steam im Paket steam-devices mit)
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

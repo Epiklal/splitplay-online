@@ -1,0 +1,5 @@
+# splitplay-Paketquelle (GitHub Pages) - eingerichtet vom Paket splitplay
+Types: deb
+URIs: https://epiklal.github.io/splitplay-online/apt/
+Suites: ./
+Signed-By: /usr/share/keyrings/splitplay-archive.gpg

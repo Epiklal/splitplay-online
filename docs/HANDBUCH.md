@@ -174,3 +174,12 @@ Host:  gamescope (unsichtbar, z.B. 3840x2160) ─► PipeWire ─► zuschneiden
 - **Ports:** UDP 47800 (Beitreten + Eingaben), SRT 47801–47804 (Video pro Spieler), Relay 47850.
 - **Schutz:** Jeder Gast bekommt beim Beitreten ein eigenes SRT-Passwort (Video verschlüsselt, nur für seinen Platz) und schickt ein geheimes Kennwort mit jedem Controller-Paket, sodass niemand fremde Plätze steuern kann. Der Relay lässt pro Absender nur etwa einen falschen Code pro Sekunde zu (hinter playit.gg für alle zusammen). Host und Gäste brauchen deshalb dieselbe splitplay-Version.
 - **Beitritts-Code:** `tunnel.py` verpackt alle Pakete mit Gast-ID und Kanal. Direkter Weg per Hole Punching (STUN + Heimnetz-Adressen), sonst über `relay.py`.
+
+## Neue Version veröffentlichen (apt-Paket)
+
+Ein Versions-Tag baut automatisch das `.deb`, legt es in die apt-Paketquelle (GitHub Pages, Branch `gh-pages`) und an ein GitHub-Release:
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+Lokal bauen und ansehen: `packaging/build-deb.sh 1.0.1` (Ergebnis in `dist/`). Signiert wird mit dem Secret `APT_SIGNING_KEY`;
+der öffentliche Schlüssel liegt in `packaging/splitplay-archive.gpg`.

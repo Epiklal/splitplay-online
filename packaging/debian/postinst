@@ -1,0 +1,31 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    # Paketquelle eintragen, damit "apt upgrade" neue Versionen holt
+    if [ -f /usr/share/splitplay/splitplay.sources ] && [ ! -e /etc/apt/sources.list.d/splitplay.sources ]; then
+        cp /usr/share/splitplay/splitplay.sources /etc/apt/sources.list.d/splitplay.sources
+    fi
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload-rules 2>/dev/null || true
+        udevadm trigger --subsystem-match=misc --sysname-match=uinput 2>/dev/null || true
+    fi
+    # Tastatur + Maus als Controller lesen braucht die Gruppe "input".
+    # Wer mit sudo installiert, wird gleich eingetragen.
+    U="${SUDO_USER:-}"
+    if [ -n "$U" ] && [ "$U" != root ] && id "$U" >/dev/null 2>&1; then
+        getent group input >/dev/null 2>&1 || groupadd --system input 2>/dev/null || true
+        if ! id -nG "$U" | tr ' ' '\n' | grep -qx input; then
+            if usermod -aG input "$U" 2>/dev/null; then
+                echo "splitplay: $U ist jetzt in der Gruppe 'input'. Bitte einmal ab- und wieder anmelden."
+            else
+                echo "splitplay: Bitte selbst ausfuehren: sudo usermod -aG input $U  (danach ab- und wieder anmelden)"
+            fi
+        fi
+    else
+        echo "splitplay: Fuer Tastatur + Maus als Controller einmal ausfuehren:"
+        echo "    sudo usermod -aG input \$USER   (danach ab- und wieder anmelden)"
+    fi
+    command -v gamescope >/dev/null 2>&1 || \
+        echo "splitplay: gamescope fehlt - nur zum Hosten noetig (Installation siehe README)."
+fi
+exit 0
