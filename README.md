@@ -27,12 +27,12 @@ splitplay macht daraus ein Gefühl wie bei einem normalen Online-Spiel:
 
 ### 1. Installieren
 
-**Debian, Ubuntu, Linux Mint & Co. (apt):** einmal die Paketquelle eintragen, dann installieren:
+**Debian, Ubuntu, Linux Mint & Co. (apt):** einmal die [Paketquelle](https://epiklal.github.io/apt) eintragen, dann installieren:
 ```bash
-curl -fsSL https://epiklal.github.io/splitplay-online/apt/splitplay-archive.gpg | sudo tee /usr/share/keyrings/splitplay-archive.gpg >/dev/null
+curl -fsSL https://epiklal.github.io/apt/epiklal-archive-keyring.gpg | sudo tee /usr/share/keyrings/epiklal-archive-keyring.gpg >/dev/null
 ```
 ```bash
-curl -fsSL https://epiklal.github.io/splitplay-online/apt/splitplay.sources | sudo tee /etc/apt/sources.list.d/splitplay.sources >/dev/null
+curl -fsSL https://epiklal.github.io/apt/epiklal.sources | sudo tee /etc/apt/sources.list.d/epiklal.sources >/dev/null
 ```
 ```bash
 sudo apt update && sudo apt install splitplay
@@ -40,6 +40,7 @@ sudo apt update && sudo apt install splitplay
 Das installiert alles, was splitplay braucht, legt den Startmenü-Eintrag an und trägt dich in die Gruppe `input` ein
 (für Tastatur + Maus als Controller – danach einmal ab- und wieder anmelden).
 Updates kommen ab dann mit `sudo apt upgrade`. Entfernen: `sudo apt remove splitplay`.
+Über dieselbe Quelle gibt es auch meine anderen Projekte (lintask, multitheme, jellyfin-client-lite).
 Ohne `curl`: die `.deb`-Datei unter [Releases](https://github.com/Epiklal/splitplay-online/releases) herunterladen und
 `sudo apt install ./splitplay_*.deb` – die Paketquelle wird dabei automatisch eingetragen.
 gamescope braucht nur der Host; ist es nicht in deinen Paketquellen (Debian 13), siehe [Handbuch](docs/HANDBUCH.md#gamescope-installieren).
