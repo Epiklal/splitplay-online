@@ -1,0 +1,36 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: splitplay
+Upstream-Contact: https://github.com/Epiklal/splitplay-online/issues
+Source: https://github.com/Epiklal/splitplay-online
+
+Files: *
+Copyright: 2026 Epiklal
+License: GPL-3
+
+Files: debian/*
+Copyright: 2026 Epiklal
+License: GPL-3
+
+Files: debian/io.github.epiklal.splitplay.metainfo.xml
+Copyright: 2026 Epiklal
+License: CC0-1.0
+
+License: GPL-3
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License version 3 as
+ published by the Free Software Foundation.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+License: CC0-1.0
+ To the extent possible under law, the author has waived all copyright and
+ related or neighboring rights to this file.
+ .
+ On Debian systems, the complete text of the CC0 1.0 Universal license can be
+ found in "/usr/share/common-licenses/CC0-1.0".

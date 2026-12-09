@@ -1,0 +1,62 @@
+.TH SPLITPLAY 6 "2026-12-09" "splitplay 1.0.0" "Games"
+.SH NAME
+splitplay \- play local split\-screen games online, each player full\-screen
+.SH SYNOPSIS
+.B splitplay
+.br
+.B splitplay games
+.RB [ \-\-all ]
+.br
+.B splitplay play
+.I game
+.RB [ \-\-players " 2|3|4" ]
+.RB [ \-\-quality
+.IR quality ]
+.br
+.B splitplay join
+.IR address | code
+.br
+.B splitplay remove
+.I game
+.SH DESCRIPTION
+.B splitplay
+runs a local split\-screen game from the Steam library hidden in
+.BR gamescope (1)
+at a large resolution and streams each player only their own part of the
+picture. Players use keyboard and mouse, which become virtual Xbox
+controllers on the host.
+.PP
+Without arguments the graphical launcher opens.
+.SH COMMANDS
+.TP
+.B games
+List installed games with split\-screen support
+.RB ( \-\-all :
+all games).
+.TP
+.B play
+Set up and start a game through Steam and host it.
+.TP
+.B join
+Join a game by IP address or by join code (needs a relay server in the
+settings).
+.TP
+.B remove
+Remove splitplay from the Steam launch options of a game.
+.SH FILES
+.TP
+.I ~/.config/splitplay/
+Settings and key bindings.
+.TP
+.I ~/.local/share/splitplay/splitplay\-run
+Wrapper entered into the Steam launch options of hosted games.
+.SH NOTES
+Reading the keyboard and mouse requires membership in the group
+.BR input .
+See
+.IR /usr/share/doc/splitplay/README.Debian .
+.SH SEE ALSO
+.BR gamescope (1)
+.PP
+The full manual (German) is
+.IR /usr/share/doc/splitplay/HANDBUCH.md .

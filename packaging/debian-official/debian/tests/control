@@ -1,0 +1,3 @@
+Test-Command: cd /usr/share/splitplay/app && python3 -c "import relay, tunnel; assert relay.looks_like_code('KATZE-MOND-4821')" && /usr/games/splitplay join --help
+Depends: @
+Restrictions: superficial

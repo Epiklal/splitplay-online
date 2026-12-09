@@ -1,0 +1,16 @@
+splitplay for Debian
+====================
+
+splitplay reads the keyboard and mouse directly (evdev) so that they can be
+used as a game controller. This needs membership in the group "input":
+
+    sudo adduser $USER input
+
+then log out and in again. Creating the virtual controllers through
+/dev/uinput is allowed for the user of the active local session by the
+udev rule shipped in this package.
+
+Hosting a game needs gamescope and PipeWire (both recommended, not
+required); joining a game works without them.
+
+ -- see debian/changelog for the maintainer

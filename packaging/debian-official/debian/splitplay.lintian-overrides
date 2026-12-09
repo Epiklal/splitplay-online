@@ -1,0 +1,3 @@
+# The udev rule only grants the active session access to /dev/uinput (to create virtual
+# game controllers); it does not match any hardware, so there is no modalias to provide.
+splitplay: appstream-metadata-missing-modalias-provide usr/lib/udev/rules.d/60-splitplay.rules

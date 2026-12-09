@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=splitplay
+GenericName=Splitscreen online spielen
+Comment=Lokale Splitscreen-Spiele online spielen - jeder mit eigenem Vollbild
+Exec=/usr/games/splitplay
+Icon=splitplay
+Terminal=false
+Categories=Game;
+Keywords=splitscreen;steam;multiplayer;koop;coop;
+StartupWMClass=Splitplay

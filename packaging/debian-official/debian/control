@@ -1,0 +1,44 @@
+Source: splitplay
+Section: games
+Maintainer: @MAINTAINER@
+Build-Depends: debhelper-compat (= 14), dh-python, python3:any
+Standards-Version: 4.7.4
+Homepage: https://github.com/Epiklal/splitplay-online
+Vcs-Browser: https://github.com/Epiklal/splitplay-online
+Vcs-Git: https://github.com/Epiklal/splitplay-online.git
+
+Package: splitplay
+Architecture: all
+Depends: ${misc:Depends},
+         ${python3:Depends},
+         python3 (>= 3.11),
+         python3-gi,
+         gir1.2-gstreamer-1.0,
+         python3-evdev,
+         python3-tk,
+         gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good,
+         gstreamer1.0-plugins-bad,
+         gstreamer1.0-libav,
+Recommends: gamescope,
+            gstreamer1.0-pipewire,
+            gstreamer1.0-plugins-ugly,
+            pipewire-bin,
+            pulseaudio-utils,
+            xdg-desktop-portal,
+Description: play local split-screen games online, each player full-screen
+ splitplay lets friends play local split-screen games from Steam over the
+ internet. The game runs hidden on the host at a large resolution; every
+ player receives only their own part of the picture in full screen and
+ plays with keyboard and mouse, which become a virtual Xbox controller on
+ the host.
+ .
+ Features:
+  * up to four players, each with their own full-screen view
+  * keyboard and mouse are turned into virtual game controllers
+  * join by IP address or by a join code through a self-hosted relay
+    (UDP hole punching, falls back to relaying)
+  * a launcher that lists the split-screen games of the Steam library
+ .
+ Hosting needs gamescope and PipeWire; joining works without them.
+ The user interface is in German.
