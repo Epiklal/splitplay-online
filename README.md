@@ -13,7 +13,7 @@ splitplay macht daraus ein Gefühl wie bei einem normalen Online-Spiel:
 - **Jeder hat sein eigenes Vollbild.** Das Spiel läuft beim Host unsichtbar in hoher Auflösung (z.B. 3840×2160 für 4 Spieler), und jeder Spieler bekommt nur sein Viertel in Full HD.
 - **Jeder spielt mit Tastatur + Maus.** Sie werden zu einem virtuellen Xbox-Controller, das Spiel sieht 4 Controller.
 - **Mitspieler brauchen das Spiel nicht,** nur splitplay.
-- **Beitreten per IP oder per Code** (`KATZE-4821`), auch ohne Portfreigabe.
+- **Beitreten per IP oder per Code** (`KATZE-MOND-4821`), auch ohne Portfreigabe.
 - **Spiele-Starter** mit deiner Steam-Bibliothek: Splitscreen-Spiele werden erkannt, ein Klick startet alles.
 
 | | |

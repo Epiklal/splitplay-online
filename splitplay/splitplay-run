@@ -23,6 +23,8 @@ if [ -f "$SESSION" ] && command -v gamescope >/dev/null 2>&1; then
     NOW=$(date +%s)
     if [ $((NOW - ${T:-0})) -lt 300 ]; then
         echo "splitplay-run: starte in gamescope ${W}x${H}" >&2
+        # Markierung: splitplay beendet spaeter nur dieses gamescope, nie z.B. den SteamOS-Spielmodus
+        export SPLITPLAY_GAMESCOPE=1
         if [ -n "$GPU" ]; then
             # Das Spiel muss auf derselben Grafikkarte rendern wie gamescope,
             # sonst kommt das Bild nicht an (schwarz).

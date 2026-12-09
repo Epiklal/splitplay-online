@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 import shlex
 import shutil
 import struct
@@ -30,8 +31,10 @@ DEFAULT_PORT = 47800          # UDP: Controller-Eingaben der Gaeste
 # Video fuer Slot N:  SRT auf DEFAULT_PORT + N  (also 47801..47804)
 
 # ---------------------------------------------------------------- Netzprotokoll
-MAGIC = b"SPL1"
-_FMT = struct.Struct("<4sBIHBBhhhh")  # magic, slot, seq, buttons, lt, rt, lx, ly, rx, ry
+# Version 2: jedes Controller-Paket traegt das geheime Gast-Kennwort aus dem Beitritt. Der Host prueft
+# es statt der Absender-IP - ueber den Tunnel kommen alle Gaeste von 127.0.0.1.
+MAGIC = b"SPL2"
+_FMT = struct.Struct("<4sBQIHBBhhhh")  # magic, slot, token, seq, buttons, lt, rt, lx, ly, rx, ry
 PACKET_SIZE = _FMT.size
 
 
@@ -42,51 +45,65 @@ def _f2i(v: float) -> int:
 OVERVIEW_BIT = 1 << 15   # im Knopf-Feld: "Spieler will das ganze Bild sehen" (15 Knoepfe belegen Bit 0-14)
 
 
-def pack_state(slot: int, seq: int, s: PadState, overview: bool = False) -> bytes:
+def pack_state(slot: int, token: int, seq: int, s: PadState, overview: bool = False) -> bytes:
     mask = OVERVIEW_BIT if overview else 0
     for i, b in enumerate(BUTTONS):
         if b in s.buttons:
             mask |= 1 << i
-    return _FMT.pack(MAGIC, slot, seq & 0xFFFFFFFF, mask, int(s.lt * 255), int(s.rt * 255),
+    return _FMT.pack(MAGIC, slot, token, seq & 0xFFFFFFFF, mask, int(s.lt * 255), int(s.rt * 255),
                      _f2i(s.lx), _f2i(s.ly), _f2i(s.rx), _f2i(s.ry))
 
 
-def unpack_state(data: bytes) -> tuple[int, int, PadState, bool] | None:
+def unpack_state(data: bytes) -> tuple[int, int, int, PadState, bool] | None:
+    """-> (slot, token, seq, Zustand, Uebersicht)"""
     if len(data) != PACKET_SIZE:
         return None
-    magic, slot, seq, mask, lt, rt, lx, ly, rx, ry = _FMT.unpack(data)
+    magic, slot, token, seq, mask, lt, rt, lx, ly, rx, ry = _FMT.unpack(data)
     if magic != MAGIC:
         return None
     buttons = frozenset(b for i, b in enumerate(BUTTONS) if mask & (1 << i))
-    return slot, seq, PadState(buttons=buttons, lt=lt / 255, rt=rt / 255,
-                               lx=lx / 32767, ly=ly / 32767, rx=rx / 32767, ry=ry / 32767), bool(mask & OVERVIEW_BIT)
+    return slot, token, seq, PadState(buttons=buttons, lt=lt / 255, rt=rt / 255,
+                                      lx=lx / 32767, ly=ly / 32767, rx=rx / 32767, ry=ry / 32767), \
+        bool(mask & OVERVIEW_BIT)
 
 
-# Beitreten: Gast -> Host  b"SPLJ" + gewuenschter Slot (0 = egal) + Zufalls-ID
-#            Host -> Gast  b"SPLA" + Slot + SRT-Port   bzw.  b"SPLF" (voll)
-_JOIN = struct.Struct("<4sBI")
-_ACCEPT = struct.Struct("<4sBH")
+# Beitreten: Gast -> Host  b"SPJ2" + gewuenschter Slot (0 = egal) + geheimes Gast-Kennwort (64 Bit, zufaellig)
+#            Host -> Gast  b"SPA2" + Slot + SRT-Port + SRT-Passwort   bzw.  b"SPLF" (voll)
+# Aeltere Gaeste (b"SPLJ") bekommen b"SPLV" zurueck: Versionen passen nicht zusammen.
+_JOIN = struct.Struct("<4sBQ")
+SRT_PASS_LEN = 32
+_ACCEPT = struct.Struct(f"<4sBH{SRT_PASS_LEN}s")
+OLD_JOIN = b"SPLJ"
+VERSION_MISMATCH = b"SPLV"
 
 
-def pack_join(wanted_slot: int, client_id: int) -> bytes:
-    return _JOIN.pack(b"SPLJ", wanted_slot, client_id)
+def new_token() -> int:
+    return secrets.randbits(64) or 1
+
+
+def new_srt_passphrase() -> str:
+    return secrets.token_hex(SRT_PASS_LEN // 2)        # 32 Zeichen, SRT erlaubt 10-79
+
+
+def pack_join(wanted_slot: int, token: int) -> bytes:
+    return _JOIN.pack(b"SPJ2", wanted_slot, token)
 
 
 def unpack_join(data: bytes) -> tuple[int, int] | None:
-    if len(data) == _JOIN.size and data[:4] == b"SPLJ":
-        _, slot, cid = _JOIN.unpack(data)
-        return slot, cid
+    if len(data) == _JOIN.size and data[:4] == b"SPJ2":
+        _, slot, token = _JOIN.unpack(data)
+        return slot, token
     return None
 
 
-def pack_accept(slot: int, srt_port: int) -> bytes:
-    return _ACCEPT.pack(b"SPLA", slot, srt_port)
+def pack_accept(slot: int, srt_port: int, passphrase: str) -> bytes:
+    return _ACCEPT.pack(b"SPA2", slot, srt_port, passphrase.encode("ascii"))
 
 
-def unpack_accept(data: bytes) -> tuple[int, int] | None:
-    if len(data) == _ACCEPT.size and data[:4] == b"SPLA":
-        _, slot, port = _ACCEPT.unpack(data)
-        return slot, port
+def unpack_accept(data: bytes) -> tuple[int, int, str] | None:
+    if len(data) == _ACCEPT.size and data[:4] == b"SPA2":
+        _, slot, port, pw = _ACCEPT.unpack(data)
+        return slot, port, pw.decode("ascii", "replace")
     return None
 
 

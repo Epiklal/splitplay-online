@@ -20,7 +20,7 @@ Alles, was über den Schnellstart in der [README](../README.md) hinausgeht.
 python3 splitplay/launcher.py games                     # Splitscreen-Spiele auflisten (--all: alle)
 python3 splitplay/launcher.py play "My Little Universe" --players 4 --quality 720p
 python3 splitplay/launcher.py join 100.64.0.5           # per IP
-python3 splitplay/launcher.py join KATZE-4821           # per Code (Relay aus den Einstellungen)
+python3 splitplay/launcher.py join KATZE-MOND-4821           # per Code (Relay aus den Einstellungen)
 python3 splitplay/launcher.py remove "My Little Universe"   # Startoption wieder entfernen
 ```
 
@@ -28,7 +28,7 @@ Direkt, ohne Starter:
 ```bash
 python3 splitplay/host.py --players 4 [--relay meinserver.de:47850]
 python3 splitplay/guest.py <IP-des-Hosts>
-python3 splitplay/guest.py KATZE-4821 --relay meinserver.de:47850
+python3 splitplay/guest.py KATZE-MOND-4821 --relay meinserver.de:47850
 ```
 
 ## Host-Optionen
@@ -172,4 +172,5 @@ Host:  gamescope (unsichtbar, z.B. 3840x2160) ─► PipeWire ─► zuschneiden
 - **F9-Übersicht:** Statt des Ausschnitts wird das ganze Bild auf dieselbe Größe verkleinert. Der Encoder merkt davon nichts.
 - **Eingaben:** Gäste schicken ihren Controller-Zustand ~125× pro Sekunde per UDP. Der Host setzt ihn in virtuelle Xbox-360-Controller um (Linux uinput, Windows ViGEmBus).
 - **Ports:** UDP 47800 (Beitreten + Eingaben), SRT 47801–47804 (Video pro Spieler), Relay 47850.
+- **Schutz:** Jeder Gast bekommt beim Beitreten ein eigenes SRT-Passwort (Video verschlüsselt, nur für seinen Platz) und schickt ein geheimes Kennwort mit jedem Controller-Paket, sodass niemand fremde Plätze steuern kann. Der Relay lässt pro Absender nur etwa einen falschen Code pro Sekunde zu (hinter playit.gg für alle zusammen). Host und Gäste brauchen deshalb dieselbe splitplay-Version.
 - **Beitritts-Code:** `tunnel.py` verpackt alle Pakete mit Gast-ID und Kanal. Direkter Weg per Hole Punching (STUN + Heimnetz-Adressen), sonst über `relay.py`.

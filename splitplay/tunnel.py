@@ -220,7 +220,10 @@ class TunnelHost(_TunnelBase):
                         data, addr = self.sock.recvfrom(2048)
                     except OSError:
                         continue
-                    self._on_packet(data, addr, time.monotonic())
+                    try:
+                        self._on_packet(data, addr, time.monotonic())
+                    except Exception as e:      # kaputtes Paket: verwerfen, Tunnel laeuft weiter
+                        self.log(f"[tunnel] Kaputtes Paket von {addr[0]} verworfen ({type(e).__name__})")
                 else:
                     gid, ch = key.data
                     try:
@@ -325,7 +328,10 @@ class TunnelGuest(_TunnelBase):
                         data, addr = self.sock.recvfrom(2048)
                     except OSError:
                         continue
-                    self._on_packet(data, addr, time.monotonic())
+                    try:
+                        self._on_packet(data, addr, time.monotonic())
+                    except Exception as e:      # kaputtes Paket: verwerfen, Tunnel laeuft weiter
+                        self.log(f"[tunnel] Kaputtes Paket von {addr[0]} verworfen ({type(e).__name__})")
                 else:
                     ch = key.data
                     try:

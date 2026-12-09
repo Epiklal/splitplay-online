@@ -5,7 +5,7 @@
     python3 relay.py --port 5000
 
 Was er macht:
-  1. Ein Host meldet sich an und bekommt einen Code (z.B. KATZE-4821).
+  1. Ein Host meldet sich an und bekommt einen Code (z.B. KATZE-MOND-4821).
   2. Ein Gast fragt mit dem Code nach. Beide bekommen die Adresse des anderen und
      versuchen, sich direkt zu verbinden (Hole Punching).
   3. Klappt das nicht, leitet der Relay die Pakete weiter (~12 Mbit/s pro Gast).
@@ -51,7 +51,10 @@ def pack_addrs(addrs: list[tuple[str, int]]) -> bytes:
 
 
 def unpack_addrs(b: bytes) -> tuple[list[tuple[str, int]], bytes]:
-    n = b[0]
+    """Adressliste lesen. Kaputte/zu kurze Daten liefern einfach weniger Adressen statt einer Ausnahme."""
+    if not b:
+        return [], b""
+    n = min(b[0], (len(b) - 1) // 6)
     addrs = []
     for i in range(n):
         o = 1 + i * 6
@@ -64,9 +67,9 @@ def normalize_code(code: str) -> str:
 
 
 def looks_like_code(text: str) -> bool:
-    t = normalize_code(text)
-    word, _, num = t.partition("-")
-    return word.isalpha() and num.isdigit() and len(num) == 4
+    """KATZE-MOND-4821 (neu) oder KATZE-4821 (alte Relays)."""
+    *words, num = normalize_code(text).split("-")
+    return 1 <= len(words) <= 2 and all(w.isalpha() for w in words) and num.isdigit() and len(num) == 4
 
 
 # ---------------------------------------------------------------- Server
@@ -74,6 +77,11 @@ class Relay:
     SESSION_TIMEOUT = 30.0
     GUEST_TIMEOUT = 60.0
     MAX_SESSIONS = 1000
+    # Fehlversuche beim Beitreten pro Absender-IP: im Schnitt 1 pro Sekunde, kurz bis zu 10.
+    # Hinter einem Tunnel (playit.gg) kommen alle von 127.0.0.1 - dann gilt die Grenze fuer alle zusammen.
+    # Bei ~41 Mio. Codes dauert Durchprobieren so im Schnitt Monate pro laufender Sitzung.
+    FAIL_RATE = 1.0
+    FAIL_BURST = 10.0
 
     def __init__(self, port: int, verbose: bool = True):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -84,6 +92,7 @@ class Relay:
         self.sessions: dict[str, dict] = {}     # code -> {token, addr, locals, base, seen}
         self.by_token: dict[bytes, str] = {}
         self.guests: dict[bytes, dict] = {}     # gid -> {code, addr, seen}
+        self.fail_budget: dict[str, tuple[float, float]] = {}   # ip -> (verbleibend, Zeitpunkt)
         self.forwarded = 0
 
     def log(self, msg: str) -> None:
@@ -92,9 +101,19 @@ class Relay:
 
     def new_code(self) -> str:
         while True:
-            code = f"{secrets.choice(WORDS)}-{secrets.randbelow(10000):04d}"
+            code = f"{secrets.choice(WORDS)}-{secrets.choice(WORDS)}-{secrets.randbelow(10000):04d}"
             if code not in self.sessions:
                 return code
+
+    def _budget(self, ip: str, now: float) -> float:
+        left, t = self.fail_budget.get(ip, (self.FAIL_BURST, now))
+        return min(self.FAIL_BURST, left + (now - t) * self.FAIL_RATE)
+
+    def _join_allowed(self, ip: str, now: float) -> bool:
+        return self._budget(ip, now) >= 1.0
+
+    def _join_failed(self, ip: str, now: float) -> None:
+        self.fail_budget[ip] = (self._budget(ip, now) - 1.0, now)
 
     def handle(self, data: bytes, addr, now: float) -> None:
         msg = unpack(data)
@@ -138,8 +157,14 @@ class Relay:
             code = normalize_code(body[1:1 + n].decode("ascii", "replace"))
             gid = body[1 + n:9 + n]
             locals_, _ = unpack_addrs(body[9 + n:]) if len(body) > 9 + n else ([], b"")
+            g = self.guests.get(gid)
+            known = g is not None and g["code"] == code        # Wiederholung eines Gasts, der schon drin ist
+            if not known and not self._join_allowed(addr[0], now):
+                self.sock.sendto(pack(T_ERR, "Zu viele falsche Codes - bitte 10 Sekunden warten".encode()), addr)
+                return
             s = self.sessions.get(code)
             if not s or len(gid) != 8:
+                self._join_failed(addr[0], now)
                 self.sock.sendto(pack(T_ERR, "Code unbekannt oder abgelaufen".encode()), addr)
                 return
             new = gid not in self.guests
@@ -168,6 +193,8 @@ class Relay:
         for gid in [g for g, v in self.guests.items()
                     if now - v["seen"] > self.GUEST_TIMEOUT or v["code"] not in self.sessions]:
             del self.guests[gid]
+        for ip in [i for i in self.fail_budget if self._budget(i, now) >= self.FAIL_BURST]:
+            del self.fail_budget[ip]
 
     def serve(self) -> None:
         self.log(f"splitplay relay laeuft auf UDP {self.port}")
@@ -175,12 +202,16 @@ class Relay:
         while True:
             try:
                 data, addr = self.sock.recvfrom(2048)
-                now = time.monotonic()
-                self.handle(data, addr, now)
             except socket.timeout:
-                now = time.monotonic()
+                data = None
             except OSError:
                 continue
+            now = time.monotonic()
+            if data:
+                try:
+                    self.handle(data, addr, now)
+                except Exception as e:      # ein kaputtes Paket darf nie alle Sitzungen mitreissen
+                    self.log(f"Kaputtes Paket von {addr[0]} verworfen ({type(e).__name__}: {e})")
             if now - last_expire > 5:
                 self.expire(now)
                 last_expire = now

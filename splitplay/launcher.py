@@ -218,12 +218,29 @@ def start_game(game: steamlib.Game, players: int, log=print) -> None:
     save_settings(settings)
 
 
+def _is_splitplay_gamescope(pid: str) -> bool:
+    """Nur das gamescope, das splitplay-run gestartet hat: markiert per Umgebungsvariable, zur Sicherheit
+    (aeltere splitplay-run ohne Markierung) auch am unsichtbaren Headless-Modus erkennbar. Ein gamescope
+    als Bildschirm-Oberflaeche (SteamOS-Spielmodus, Gamescope-Sitzung) hat beides nicht."""
+    if Path(f"/proc/{pid}/comm").read_text().strip() not in ("gamescope", "gamescope-wl"):
+        return False
+    if os.stat(f"/proc/{pid}").st_uid != os.getuid():
+        return False
+    try:
+        if b"SPLITPLAY_GAMESCOPE=1" in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0"):
+            return True
+    except OSError:
+        pass
+    args = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+    return any(a == b"--backend" and b == b"headless" for a, b in zip(args, args[1:]))
+
+
 def stop_gamescope() -> None:
     """Beendet das unsichtbare Spiel (gamescope schliesst es)."""
     for pid in os.listdir("/proc"):
         if pid.isdigit():
             try:
-                if Path(f"/proc/{pid}/comm").read_text().strip() in ("gamescope", "gamescope-wl"):
+                if _is_splitplay_gamescope(pid):
                     os.kill(int(pid), signal.SIGTERM)
             except (OSError, ProcessLookupError):
                 pass

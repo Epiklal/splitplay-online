@@ -254,7 +254,7 @@ class App:
         ttk.Label(t, text="IP-Adresse oder Beitritts-Code des Hosts", font=(UI, 11, "bold")).pack(anchor="w")
         ttk.Label(t, style="Muted.TLabel", wraplength=740,
                   text="IP: z.B. die Tailscale-/ZeroTier-IP deines Freundes oder seine öffentliche IP bei Portfreigabe. "
-                       "Code: z.B. KATZE-4821, dafür unten den Relay-Server eintragen. "
+                       "Code: z.B. KATZE-MOND-4821, dafür unten den Relay-Server eintragen. "
                        "Du brauchst das Spiel nicht, nur splitplay.").pack(anchor="w", pady=(2, 8))
         row = ttk.Frame(t)
         row.pack(fill="x")

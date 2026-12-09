@@ -10,6 +10,7 @@ Beispiel (4 Spieler, Spiel laeuft unsichtbar in gamescope mit 3840x2160):
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import signal
@@ -20,8 +21,9 @@ import threading
 import time
 from pathlib import Path
 
-from common import (DEFAULT_PORT, config_path, END, FULL, HAVE_GI, LAYOUTS, NEUTRAL, ROOT, Pipeline, crop_for,
-                    default_layout, has_element, pack_accept, unpack_join, unpack_state, video_sink)
+from common import (DEFAULT_PORT, config_path, END, FULL, HAVE_GI, LAYOUTS, NEUTRAL, OLD_JOIN, ROOT,
+                    VERSION_MISMATCH, Pipeline, crop_for, default_layout, has_element, new_srt_passphrase,
+                    pack_accept, unpack_join, unpack_state, video_sink)
 
 IS_WIN = sys.platform == "win32"
 
@@ -99,8 +101,9 @@ class InputServer(threading.Thread):
 
     TIMEOUT = 3.0        # so lange ohne Pakete -> Controller neutral
     RELEASE = 30.0       # so lange ohne Pakete -> Platz wird wieder frei
+    PAD_RETRY = 10.0     # Controller liess sich nicht anlegen -> so lange bis zum naechsten Versuch
 
-    def __init__(self, port: int, guest_slots: list[int], on_overview=None):
+    def __init__(self, port: int, guest_slots: list[int], srt_pass: dict[int, str], on_overview=None):
         super().__init__(daemon=True)
         self.on_overview = on_overview      # Funktion(slot, an) bei F9 eines Gasts
         self.overview: dict[int, bool] = {}
@@ -109,8 +112,10 @@ class InputServer(threading.Thread):
         self.sock.bind(("0.0.0.0", port))
         self.sock.settimeout(0.5)
         self.guest_slots = guest_slots
-        self.clients: dict[int, dict] = {}   # slot -> {"cid", "addr", "seen"}
+        self.srt_pass = srt_pass             # slot -> SRT-Passwort, bekommt nur der Gast auf diesem Platz
+        self.clients: dict[int, dict] = {}   # slot -> {"token", "addr", "seen"}
         self.pads: dict[int, dict] = {}
+        self.pad_failed: dict[int, float] = {}   # slot -> Zeitpunkt des letzten Fehlversuchs
 
     def _make_writer(self):
         if IS_WIN:
@@ -119,66 +124,103 @@ class InputServer(threading.Thread):
         from backend_linux import PadWriter, create_pad
         return PadWriter(create_pad())
 
-    def _assign(self, wanted: int, cid: int, addr, now: float) -> int | None:
+    def _assign(self, wanted: int, token: int, addr, now: float) -> int | None:
         for slot, c in self.clients.items():
-            if c["cid"] == cid:          # derselbe Gast fragt erneut (Paket verloren / Neustart)
+            if c["token"] == token:      # derselbe Gast fragt erneut (Paket verloren / Neustart)
                 c["addr"], c["seen"] = addr, now
                 return slot
         free = [s for s in self.guest_slots if s not in self.clients]
         if not free:
             return None
         slot = wanted if wanted in free else free[0]
-        self.clients[slot] = {"cid": cid, "addr": addr, "seen": now}
+        self.clients[slot] = {"token": token, "addr": addr, "seen": now}
         print(f"[host] Spieler {slot} tritt bei ({addr[0]}) - Video auf SRT-Port {self.port + slot}")
         return slot
+
+    def _pad(self, slot: int, now: float) -> dict | None:
+        """Virtuellen Controller fuer den Platz holen oder anlegen. None, wenn das (gerade) nicht geht."""
+        pad = self.pads.get(slot)
+        if pad is not None:
+            return pad
+        if now - self.pad_failed.get(slot, -self.PAD_RETRY) < self.PAD_RETRY:
+            return None
+        try:
+            writer = self._make_writer()
+        except Exception as e:       # z.B. keine Rechte auf /dev/uinput
+            self.pad_failed[slot] = now
+            hint = "" if IS_WIN else (" - fehlen Rechte auf /dev/uinput? Abhilfe: sudo usermod -aG input $USER, "
+                                      "dann ab- und wieder anmelden")
+            hint += f" (neuer Versuch in {self.PAD_RETRY:.0f} s)"
+            print(f"[host] FEHLER: Controller fuer Spieler {slot} laesst sich nicht anlegen: {e}{hint}", flush=True)
+            return None
+        self.pad_failed.pop(slot, None)
+        print(f"[host] Controller fuer Spieler {slot} erstellt")
+        pad = self.pads[slot] = {"writer": writer, "seq": -1, "seen": 0, "active": False}
+        return pad
 
     def run(self) -> None:
         while True:
             try:
-                data, addr = self.sock.recvfrom(256)
-            except socket.timeout:
-                data = None
-            except OSError:
-                continue
-            now = time.monotonic()
-            if data:
-                join = unpack_join(data)
-                if join:
-                    slot = self._assign(join[0], join[1], addr, now)
-                    self.sock.sendto(pack_accept(slot, self.port + slot) if slot else FULL, addr)
-                    continue
-                parsed = unpack_state(data)
-                if parsed:
-                    slot, seq, state, overview = parsed
-                    client = self.clients.get(slot)
-                    if client is None or client["addr"][0] != addr[0]:
-                        continue  # nicht beigetreten / fremder Absender
-                    client["addr"], client["seen"] = addr, now
-                    pad = self.pads.get(slot)
-                    if pad is None:
-                        pad = self.pads[slot] = {"writer": self._make_writer(), "seq": -1, "seen": 0, "active": False}
-                        print(f"[host] Controller fuer Spieler {slot} erstellt")
-                    if not pad["active"]:
-                        print(f"[host] Spieler {slot} steuert jetzt")
-                        pad["active"] = True
-                    # Alte (vertauschte) Pakete verwerfen; nach Neustart des Gasts faengt seq bei 0 an
-                    if seq > pad["seq"] or seq < 100 or now - pad["seen"] > 1.0:
-                        pad["seq"] = seq
-                        pad["writer"].write(state)
-                    pad["seen"] = now
-                    if self.on_overview and overview != self.overview.get(slot, False):
-                        self.overview[slot] = overview
-                        self.on_overview(slot, overview)
-            for slot, pad in self.pads.items():
-                if pad["active"] and now - pad["seen"] > self.TIMEOUT:
-                    print(f"[host] Spieler {slot}: keine Eingaben mehr - Controller neutral")
-                    pad["writer"].write(NEUTRAL)
-                    pad["active"] = False
-            for slot in [s for s, c in self.clients.items() if now - c["seen"] > self.RELEASE]:
-                print(f"[host] Spieler {slot} hat das Spiel verlassen - Platz frei")
-                del self.clients[slot]
-                if self.on_overview and self.overview.pop(slot, False):
-                    self.on_overview(slot, False)
+                self._step()
+            except Exception as e:           # die Lobby darf nie still sterben
+                print(f"[host] Fehler in der Lobby: {type(e).__name__}: {e}", flush=True)
+                time.sleep(0.5)
+
+    def _step(self) -> None:
+        try:
+            data, addr = self.sock.recvfrom(256)
+        except socket.timeout:
+            data = None
+        except OSError:
+            return
+        now = time.monotonic()
+        if data:
+            self._packet(data, addr, now)
+        self._expire(now)
+
+    def _packet(self, data: bytes, addr, now: float) -> None:
+        if data[:4] == OLD_JOIN:
+            self.sock.sendto(VERSION_MISMATCH, addr)
+            return
+        join = unpack_join(data)
+        if join:
+            slot = self._assign(join[0], join[1], addr, now)
+            self.sock.sendto(pack_accept(slot, self.port + slot, self.srt_pass[slot]) if slot else FULL, addr)
+            return
+        parsed = unpack_state(data)
+        if parsed:
+            slot, token, seq, state, overview = parsed
+            client = self.clients.get(slot)
+            if client is None or not hmac.compare_digest(client["token"].to_bytes(8, "little"),
+                                                         token.to_bytes(8, "little")):
+                return  # nicht beigetreten / falsches Kennwort (anderer Gast)
+            client["addr"], client["seen"] = addr, now
+            pad = self._pad(slot, now)
+            if pad is None:
+                return
+            if not pad["active"]:
+                print(f"[host] Spieler {slot} steuert jetzt")
+                pad["active"] = True
+            # Alte (vertauschte) Pakete verwerfen; nach Neustart des Gasts faengt seq bei 0 an
+            if seq > pad["seq"] or seq < 100 or now - pad["seen"] > 1.0:
+                pad["seq"] = seq
+                pad["writer"].write(state)
+            pad["seen"] = now
+            if self.on_overview and overview != self.overview.get(slot, False):
+                self.overview[slot] = overview
+                self.on_overview(slot, overview)
+
+    def _expire(self, now: float) -> None:
+        for slot, pad in self.pads.items():
+            if pad["active"] and now - pad["seen"] > self.TIMEOUT:
+                print(f"[host] Spieler {slot}: keine Eingaben mehr - Controller neutral")
+                pad["writer"].write(NEUTRAL)
+                pad["active"] = False
+        for slot in [s for s, c in self.clients.items() if now - c["seen"] > self.RELEASE]:
+            print(f"[host] Spieler {slot} hat das Spiel verlassen - Platz frei")
+            del self.clients[slot]
+            if self.on_overview and self.overview.pop(slot, False):
+                self.on_overview(slot, False)
 
     def goodbye(self) -> None:
         """Allen Gaesten sagen, dass das Spiel vorbei ist (mehrfach, UDP kann Pakete verlieren)."""
@@ -213,7 +255,8 @@ def build_pipeline(args, source: str, width: int, height: int, enc: str, audio: 
             f"{scale} name=scale{slot} ! capsfilter name=cell{slot}{cell} ! "
             f"{encoder_chain(enc, args.bitrate, args.fps)} ! h264parse name=parse{slot} config-interval=-1 ! queue ! mux{slot}. "
             f"mpegtsmux name=mux{slot} alignment=7 latency=0 ! "
-            f'srtsink uri="srt://:{port}?mode=listener" latency={args.srt_latency} wait-for-connection=false sync=false async=false')
+            f'srtsink uri="srt://:{port}?mode=listener" latency={args.srt_latency} '
+            f"passphrase={args.srt_pass[slot]} pbkeylen=16 wait-for-connection=false sync=false async=false")
         if audio:
             parts.append(f"at. ! queue max-size-time=100000000 leaky=downstream ! mux{slot}.")
         if width:
@@ -360,6 +403,11 @@ def main() -> None:
     all_slots = list(range(1, args.players + 1))
     args.local = None if args.no_play else 1
     args.serve = [s for s in all_slots if s != args.local]
+    # Eigenes SRT-Passwort pro Platz: das Bild eines Spielers sieht nur, wer diesem Platz beigetreten ist
+    args.srt_pass = {s: new_srt_passphrase() for s in args.serve}
+    if not IS_WIN and not os.access("/dev/uinput", os.W_OK):
+        print("[host] WARNUNG: keine Schreibrechte auf /dev/uinput - Mitspieler koennen nicht steuern. "
+              "Abhilfe: sudo usermod -aG input $USER, dann ab- und wieder anmelden.", flush=True)
 
     width = height = None
     if args.size:
@@ -412,7 +460,7 @@ def main() -> None:
 
     slots = all_slots if args.local else args.serve
     view = ViewControl(args, slots, (width, height) if width else None)
-    server = InputServer(args.port, args.serve, on_overview=view.set_overview)
+    server = InputServer(args.port, args.serve, args.srt_pass, on_overview=view.set_overview)
     server.start()
     print(f"[host] Mitspieler koennen beitreten:  python3 splitplay/guest.py <DEINE-IP>   (UDP-Port {args.port})")
     tunnel = None
