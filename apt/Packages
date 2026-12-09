@@ -1,0 +1,37 @@
+Package: splitplay
+Architecture: all
+Version: 1.0.0
+Priority: optional
+Section: games
+Maintainer: Epiklal <noreply@github.com>
+Installed-Size: 360
+Depends: python3,
+ python3 (>= 3.11) | python3-tomli,
+ python3-gi,
+ gir1.2-gstreamer-1.0,
+ python3-evdev,
+ python3-tk,
+ gstreamer1.0-plugins-base,
+ gstreamer1.0-plugins-good,
+ gstreamer1.0-plugins-bad,
+ gstreamer1.0-plugins-ugly,
+ gstreamer1.0-libav
+Recommends: gamescope,
+ gstreamer1.0-pipewire,
+ pipewire-bin,
+ pulseaudio-utils,
+ xdg-desktop-portal
+Filename: pool/splitplay_1.0.0_all.deb
+Size: 65156
+MD5sum: 7f40b36bcddbed424e5c703292339b2a
+SHA1: fd82478d362345f4d7421fb8c3efb867bbaa41c3
+SHA256: da8972fee1f6dcf8d797068ec2f8e6768255048be66601cd7312efd559553f00
+SHA512: 5a5034e46505f6cc9eb88a737d26b4bf015f5fcb98ec3efa5013942deee7b5b0e6c6ccfa76c1a7e74e52e033b2f5bf03a4897b6234a507e4f4f9b48c11d1718d
+Homepage: https://github.com/Epiklal/splitplay-online
+Description: Lokale Splitscreen-Spiele online spielen
+ splitplay laesst lokale Splitscreen-Spiele aus Steam online spielen:
+ jeder Mitspieler bekommt seinen eigenen Bildausschnitt im Vollbild und
+ spielt mit Tastatur und Maus als virtuellem Xbox-Controller.
+ .
+ Zum Hosten werden gamescope und PipeWire gebraucht, zum Beitreten nicht.
+
