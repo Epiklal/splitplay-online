@@ -39,6 +39,11 @@ class App:
                 UI = fam
                 break
         root.title("splitplay")
+        try:
+            self._icon = tk.PhotoImage(file=str(launcher.HERE / "assets" / "splitplay.png"))
+            root.iconphoto(True, self._icon)
+        except tk.TclError:
+            pass
         root.geometry("860x700")
         root.minsize(640, 480)
         root.configure(bg=BG)

@@ -27,27 +27,26 @@ splitplay macht daraus ein Gefühl wie bei einem normalen Online-Spiel:
 
 ### 1. Installieren
 
-**Linux (Debian/Ubuntu):**
+**Linux:**
 ```bash
-sudo apt install python3-gi python3-evdev python3-tk gamescope \
-  gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
-  gstreamer1.0-libav gstreamer1.0-pipewire
-sudo usermod -aG input $USER     # damit splitplay die Tastatur lesen darf, danach ab- und anmelden
 git clone https://github.com/Epiklal/splitplay-online.git
+cd splitplay-online
+./install.sh --deps     # installiert fehlende Pakete (apt, dnf oder pacman) und legt den Startmenü-Eintrag an
 ```
-gamescope braucht nur der Host. Andere Distributionen und Debian 13: siehe [Handbuch](docs/HANDBUCH.md#gamescope-installieren).
+Ohne `--deps` zeigt `./install.sh` nur an, was fehlt, und legt den Startmenü-Eintrag an.
+gamescope braucht nur der Host (Debian 13: siehe [Handbuch](docs/HANDBUCH.md#gamescope-installieren)).
+Damit splitplay die Tastatur lesen darf, einmal `sudo usermod -aG input $USER` und neu anmelden.
+Entfernen: `./install.sh --uninstall`.
 
 **Windows (nur Mitspieler):**
-1. [Python 3](https://www.python.org/downloads/) installieren.
-2. [GStreamer](https://gstreamer.freedesktop.org/download/) installieren (MSVC 64-bit, „Complete“). `gst-launch-1.0` muss im PATH sein.
-3. `pip install pynput`
-4. splitplay herunterladen („Code“ → „Download ZIP“) und entpacken.
+1. [Python 3](https://www.python.org/downloads/) installieren, dabei „Add python.exe to PATH“ anhaken.
+2. [GStreamer](https://gstreamer.freedesktop.org/download/) installieren (MSVC 64-bit, „Complete“).
+3. splitplay herunterladen („Code“ → „Download ZIP“), entpacken und **`install-windows.bat`** doppelklicken.
+   Das installiert den Rest und legt splitplay ins Startmenü.
 
 ### 2. Starten
 
-```bash
-python3 splitplay/launcher.py
-```
+**splitplay** im Startmenü öffnen (Linux im Terminal auch: `splitplay`).
 
 **Host („Spiel starten“):** Spiel wählen, Spieleranzahl und Bildqualität einstellen, **Spielen**.
 Beim ersten Mal trägt splitplay sich in die Steam-Startoptionen des Spiels ein, Steam startet dafür einmal kurz neu.
