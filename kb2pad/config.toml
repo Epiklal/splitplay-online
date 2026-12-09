@@ -1,0 +1,58 @@
+# kb2pad - Tastenbelegung
+#
+# Tastennamen: A-Z, 0-9, F1-F24, KP0-KP9, SPACE, ENTER, ESC, TAB, BACKSPACE,
+#   CAPSLOCK, LEFTSHIFT, RIGHTSHIFT, LEFTCTRL, RIGHTCTRL, LEFTALT, RIGHTALT,
+#   UP, DOWN, LEFT, RIGHT, INSERT, DELETE, HOME, END, PAGEUP, PAGEDOWN,
+#   MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE, MOUSE_SIDE, MOUSE_EXTRA
+# Mehrere Tasten pro Aktion: ["E", "MOUSE_SIDE"]
+# Tipp: `python kb2pad.py --debug` zeigt dir den Namen jeder gedrueckten Taste.
+# Achtung deutsche Tastatur unter Linux: "Y" = Taste rechts neben T (physische US-Position).
+
+[general]
+toggle_key = "F8"        # an/aus: AUS = Tastatur normal (Chat etc.), AN = Tastatur ist Controller
+overview_key = "F9"      # splitplay: ganzes Spielbild zeigen / zurueck zum eigenen Bild
+start_active = false
+tick_rate = 125          # Controller-Updates pro Sekunde
+modifier_key = "LEFTALT" # gedrueckt halten = linker Stick nur halb (langsam gehen)
+modifier_scale = 0.5
+
+[mouse]
+enabled = true           # Maus steuert rechten Stick (Kamera/Zielen)
+full_speed = 1500        # kleiner = empfindlicher (abhaengig von deiner Maus-DPI)
+deadzone_compensation = 0.20
+smoothing = 0.5
+invert_y = false
+
+[mapping]
+# Linker Stick (Bewegen)
+left_up    = "W"
+left_down  = "S"
+left_left  = "A"
+left_right = "D"
+
+# Rechter Stick per Tasten (zusaetzlich zur Maus)
+right_up    = "I"
+right_down  = "K"
+right_left  = "J"
+right_right = "L"
+
+# Knoepfe
+a = "SPACE"
+b = "LEFTCTRL"
+x = "E"
+y = "Q"
+lb = ["C", "MOUSE_SIDE"]
+rb = ["F", "MOUSE_EXTRA"]
+lt = "MOUSE_RIGHT"
+rt = "MOUSE_LEFT"
+ls = "LEFTSHIFT"         # Stick druecken (oft Sprinten)
+rs = ["V", "MOUSE_MIDDLE"]
+start = ["ESC", "ENTER"]
+back = "TAB"
+# guide = "HOME"         # Vorsicht: oeffnet ggf. das Steam-Overlay
+
+# Steuerkreuz (Menues)
+dpad_up    = ["UP", "1"]
+dpad_down  = ["DOWN", "3"]
+dpad_left  = ["LEFT", "4"]
+dpad_right = ["RIGHT", "2"]

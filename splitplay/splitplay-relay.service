@@ -1,0 +1,21 @@
+# systemd-Dienst fuer den splitplay-Relay
+# Installieren (auf dem Server):
+#   sudo cp relay.py /opt/splitplay-relay.py
+#   sudo cp splitplay-relay.service /etc/systemd/system/
+#   sudo systemctl enable --now splitplay-relay
+# Firewall: UDP-Port 47850 freigeben (z.B. sudo ufw allow 47850/udp)
+[Unit]
+Description=splitplay relay (Beitritts-Codes fuer splitplay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/splitplay-relay.py --port 47850
+DynamicUser=yes
+Restart=always
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

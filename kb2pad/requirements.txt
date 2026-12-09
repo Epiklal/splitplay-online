@@ -1,0 +1,5 @@
+# Linux: python3-evdev (Debian/Ubuntu: sudo apt install python3-evdev) oder:
+evdev; sys_platform == "linux"
+# Windows: zusaetzlich ViGEmBus-Treiber installieren (https://github.com/nefarius/ViGEmBus/releases)
+pynput; sys_platform == "win32"
+vgamepad; sys_platform == "win32"

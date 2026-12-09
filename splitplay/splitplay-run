@@ -1,0 +1,41 @@
+#!/bin/sh
+# splitplay-run - steht in den Steam-Startoptionen vor %command%:
+#     /home/<du>/.local/share/splitplay/splitplay-run %command%
+#
+# Normaler Start ueber Steam: das Spiel startet ganz normal.
+# Start ueber splitplay: splitplay legt vorher eine Sitzungsdatei an, dann startet
+# das Spiel unsichtbar in gamescope mit der grossen Splitscreen-Aufloesung.
+
+SESSION="${XDG_RUNTIME_DIR:-/tmp}/splitplay-session"
+
+if [ -f "$SESSION" ] && command -v gamescope >/dev/null 2>&1; then
+    W=3840 H=2160 FPS=60 GPU="" T=0
+    while IFS='=' read -r key val; do
+        case "$key" in
+            width)  W=$(printf '%s' "$val" | tr -cd '0-9') ;;
+            height) H=$(printf '%s' "$val" | tr -cd '0-9') ;;
+            fps)    FPS=$(printf '%s' "$val" | tr -cd '0-9') ;;
+            gpu)    GPU=$(printf '%s' "$val" | tr -cd '0-9a-fA-F:') ;;
+            time)   T=$(printf '%s' "$val" | tr -cd '0-9') ;;
+        esac
+    done < "$SESSION"
+    rm -f "$SESSION"
+    NOW=$(date +%s)
+    if [ $((NOW - ${T:-0})) -lt 300 ]; then
+        echo "splitplay-run: starte in gamescope ${W}x${H}" >&2
+        if [ -n "$GPU" ]; then
+            # Das Spiel muss auf derselben Grafikkarte rendern wie gamescope,
+            # sonst kommt das Bild nicht an (schwarz).
+            # Vulkan (auch DXVK/VKD3D unter Proton): nur diese Karte sichtbar machen
+            export MESA_VK_DEVICE_SELECT="$GPU"
+            export MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE=1
+            export DRI_PRIME="$GPU"                             # OpenGL (Mesa)
+            case "$GPU" in 10de:*) ;; *) export __GLX_VENDOR_LIBRARY_NAME=mesa ;; esac
+            set -- gamescope --backend headless --prefer-vk-device "$GPU" -W "$W" -H "$H" -w "$W" -h "$H" -r "$FPS" -- "$@"
+        else
+            set -- gamescope --backend headless -W "$W" -H "$H" -w "$W" -h "$H" -r "$FPS" -- "$@"
+        fi
+    fi
+fi
+
+exec "$@"
