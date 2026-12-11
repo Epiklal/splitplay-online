@@ -1,30 +1,30 @@
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA512
 
-Date: Wed, 09 Dec 2026 19:29:51 +0000
+Date: Fri, 11 Dec 2026 20:52:27 +0000
 Description: splitplay Paketquelle
 Label: splitplay
 Origin: splitplay
 MD5Sum:
- 8af88b754650dd8a5c9fa27ed8a69c30             1237 Packages
- 7bb149532b856e7c04225cd0d74a023d              754 Packages.gz
- 7a5bb3ff7055d0391fd8b2534249512b              108 Release
+ ed4599f2311ecaa335150c9f3142aae5             2474 Packages
+ 85a2dc8fe096e6bb7ffa8cccbd4f8d2e              960 Packages.gz
+ 5a18517dd8e5535a1c65efdde24dde3c              108 Release
 SHA1:
- e304f0929993b12eced1164cde320ae739f7d916             1237 Packages
- 6ea3a05fff4138804750aca9408bf39b3afb14ac              754 Packages.gz
- d1445620f72474f15d884db69de48e98e11fc1f5              108 Release
+ df8b31f487df1364f498ad5419693fcbdc507d87             2474 Packages
+ 3ac09e4ff5999d770d1e519e3ab4e5f9e4f82c33              960 Packages.gz
+ 43d2cb2b1b7fec387f0f35cab2c25eca9b5f2d19              108 Release
 SHA256:
- 9e3d0bfb2ab0098ff445fb0a35af24d7c9771221826360c617593327660a3c93             1237 Packages
- bcb3187808975e5e4ea75d4d597469b81c1ae7443018627f2c82c6ecc128026e              754 Packages.gz
- bcfc1480cb57b85d7a284438279648f2dc14dea57b94e3dafccd689f25af90c0              108 Release
+ cca0fd3c3b177c5502ce2df5df39b8440c773754d2c6753cd692154d347ae237             2474 Packages
+ 364e39651eab4ce8de4bd0bd9e46ba5612ca1ebc0c2b2cc80f7b7aae061527d1              960 Packages.gz
+ 1d212ca629a40d3757e1bec5bac4f45e474778bbc3d7ead2269029d885204f15              108 Release
 SHA512:
- 9875b48e4e390e01d61691c8fa5e2bef8fc926da9e2a7cb3cab71e4d40d30f0952b9221df0862c6b3a7d60d9c96ede3bab800c7ccf2775a81e2d0343ee80cd2b             1237 Packages
- bf7b6459a3465b0a3a16f18ac498bb829714ef6d7bbbdd22983c10aa052827df86c136d9506528713dd105377551672fa0e9da2cabfcbb8f517f4d4d014095a6              754 Packages.gz
- d6a58bbb91d08961c12921527b804f121d6a640fb89b474bf8097cc3f7f4003d743b00ff71b978e9cb1e9bca84c1052ebbf7fe66b1e8738b7fa75da872e61e9e              108 Release
+ 41ffb9e066e11c6e52a20b0050cec7d469695fc6d3e8e46f4beffa08d6c7363a66218d0e814828512bda7bbe6e3338f13c652ce5872320930de3fbe41bf9a01c             2474 Packages
+ 085a4cc3e944503110125882edc0716587eb7199fe444eb5b4fe117441208ea838448bac1e21020335b53527b2e9c32a48e30ef2a0c9cf4c6601837b7c1214c7              960 Packages.gz
+ 9d3487bca9a4571f295c5e983e1e03f0079edfc828725f9315fdc973bc81522301a97a3d962b867100da044f8b739c7e183e209fa58068f47ae4c0862fceabca              108 Release
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQRNYBD+c/qRWGzCnufsItkkc/APbgUCaxmsLwAKCRDsItkkc/AP
-bssOAQCjtbDjZHbeWI7jO5kBZ+9kf2XTkJURzFeiDaVuPOIRLwEAqIvbClMngYwi
-xwSu+q2GGKWeVEknhXe/9L6Qno3vEAk=
-=m+7D
+iHUEARYKAB0WIQRNYBD+c/qRWGzCnufsItkkc/APbgUCaxxiiwAKCRDsItkkc/AP
+bmcwAP9i9hYK43s/xLAh5cKrn8xFbZRS6swcN9Xkbvy0pyiq7wEA8dk0s9wXZMTn
+FB0mMt/fQH6mX/mrr/mn93HPgAN/TQA=
+=SrQv
 -----END PGP SIGNATURE-----
