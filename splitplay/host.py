@@ -13,6 +13,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -73,10 +74,15 @@ def find_pipewire_node(name: str) -> bool:
     """True, wenn ein PipeWire-Node mit diesem Namen existiert (z.B. 'gamescope')."""
     try:
         out = subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    try:
         return any(o.get("type") == "PipeWire:Interface:Node" and o.get("info", {}).get("props", {}).get("node.name") == name
                    for o in json.loads(out or "[]"))
-    except (OSError, subprocess.TimeoutExpired, ValueError):
-        return False
+    except (ValueError, AttributeError):
+        # pw-dump (z.B. PipeWire 1.4.2) gibt bei manchen Geraeten ungueltiges JSON aus
+        # (namenlose Parameter "[ ],") - dann direkt im Text nach dem Namen suchen.
+        return re.search(r'"node\.name":\s*' + re.escape(json.dumps(name)), out or "") is not None
 
 
 def test_source(w: int, h: int, fps: int, layout: str) -> str:
