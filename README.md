@@ -1,6 +1,6 @@
 # splitplay
 
-**Lokale Splitscreen-Spiele online spielen – jeder mit eigenem Vollbild und eigener Tastatur + Maus.**
+Lokale Splitscreen-Spiele online spielen, jeder mit eigenem Vollbild und eigener Tastatur + Maus.
 
 *Play local split-screen games online: every player gets their own full-screen view and uses keyboard + mouse. Up to 4 players, Linux host, Linux/Windows guests. Documentation is in German.*
 
@@ -8,13 +8,13 @@
 
 Viele Koop-Spiele auf Steam können nur Splitscreen. Mit Steam Remote Play Together sehen dann alle das geteilte, verkleinerte Bild, und nur einer kann die Tastatur benutzen.
 
-splitplay macht daraus ein Gefühl wie bei einem normalen Online-Spiel:
+Mit splitplay spielt ihr stattdessen wie in einem normalen Online-Spiel:
 
-- **Jeder hat sein eigenes Vollbild.** Das Spiel läuft beim Host unsichtbar in hoher Auflösung (z.B. 3840×2160 für 4 Spieler), und jeder Spieler bekommt nur sein Viertel in Full HD.
-- **Jeder spielt mit Tastatur + Maus.** Sie werden zu einem virtuellen Xbox-Controller, das Spiel sieht 4 Controller.
-- **Mitspieler brauchen das Spiel nicht,** nur splitplay.
-- **Beitreten per IP oder per Code** (`KATZE-MOND-4821`), auch ohne Portfreigabe.
-- **Spiele-Starter** mit deiner Steam-Bibliothek: Splitscreen-Spiele werden erkannt, ein Klick startet alles.
+- Jeder hat sein eigenes Vollbild. Das Spiel läuft beim Host unsichtbar in hoher Auflösung (z.B. 3840×2160 für 4 Spieler), und jeder Spieler bekommt nur sein Viertel in Full HD.
+- Jeder spielt mit Tastatur + Maus. Beides wird zu einem virtuellen Xbox-Controller, das Spiel sieht 4 Controller.
+- Mitspieler brauchen das Spiel nicht, nur splitplay.
+- Beitreten geht per IP oder per Code (`KATZE-MOND-4821`), auch ohne Portfreigabe.
+- Der Spiele-Starter liest deine Steam-Bibliothek, erkennt Splitscreen-Spiele und startet alles mit einem Klick.
 
 | | |
 |---|---|
@@ -111,14 +111,14 @@ Zum Kodieren nimmt splitplay automatisch das Schnellste, was da ist (NVENC, VAAP
 
 ## Stand
 
-| | |
+| Stand | Was |
 |---|---|
-| ✅ | 4 Spieler mit Testbild und mit echtem Spiel (lokal), 60 fps pro Stream |
-| ✅ | Mitspieler-Laptop im Heimnetz: IP, Code direkt und Code über Relay, jeweils 60 fps |
-| ✅ | Relay hinter CGNAT über playit.gg |
-| ⏳ | Zwei echte Haushalte über das Internet |
-| ⏳ | Windows-Mitspieler, Ton beim Mitspieler |
-| ❌ | Windows als Host (kein gamescope) |
+| getestet | 4 Spieler mit Testbild und mit echtem Spiel (lokal), 60 fps pro Stream |
+| getestet | Mitspieler-Laptop im Heimnetz: IP, Code direkt und Code über Relay, jeweils 60 fps |
+| getestet | Relay hinter CGNAT über playit.gg |
+| noch offen | Zwei echte Haushalte über das Internet |
+| noch offen | Windows-Mitspieler, Ton beim Mitspieler |
+| geht nicht | Windows als Host (kein gamescope) |
 
 ## Probleme?
 
