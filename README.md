@@ -111,7 +111,7 @@ Zum Kodieren nimmt splitplay automatisch das Schnellste, was da ist (NVENC, VAAP
 
 ## Stand
 
-| Stand | Was |
+| Status | Was |
 |---|---|
 | getestet | 4 Spieler mit Testbild und mit echtem Spiel (lokal), 60 fps pro Stream |
 | getestet | Mitspieler-Laptop im Heimnetz: IP, Code direkt und Code über Relay, jeweils 60 fps |
