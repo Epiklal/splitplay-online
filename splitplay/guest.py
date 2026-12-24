@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from common import (DEFAULT_PORT, config_path, END, FULL, NEUTRAL, ROOT, VERSION_MISMATCH, Gst, Pipeline, has_element,
-                    new_token, pack_join, pack_state, unpack_accept, video_sink)
+                    new_token, pack_join, pack_leave, pack_state, unpack_accept, video_sink)
 
 IS_WIN = sys.platform == "win32"
 
@@ -44,6 +44,15 @@ class NetWriter:
             self.sock.sendto(pack_state(self.slot, self.token, self.seq, state, self.overview), self.addr)
         except OSError:
             pass  # Netz kurz weg - naechster Tick versucht es wieder
+
+    def leave(self) -> None:
+        """Platz beim Host freigeben, sonst bleibt er 30 s belegt (mehrfach, UDP kann Pakete verlieren)."""
+        for _ in range(3):
+            try:
+                self.sock.sendto(pack_leave(self.slot, self.token), self.addr)
+            except OSError:
+                pass
+            time.sleep(0.05)
 
 
 def pick_decoder(choice: str) -> str:
@@ -116,7 +125,11 @@ def main() -> None:
         if not args.relay:
             raise SystemExit("[gast] Fuer einen Beitritts-Code braucht es die Relay-Adresse (--relay HOST[:PORT]).")
         from tunnel import TunnelGuest, parse_relay
-        tunnel = TunnelGuest(parse_relay(args.relay), args.host, direct=not args.no_direct,
+        try:
+            relay_addr = parse_relay(args.relay)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"[gast] Relay {args.relay} nicht gefunden ({e}). Stimmt die Adresse?")
+        tunnel = TunnelGuest(relay_addr, args.host, direct=not args.no_direct,
                              log=lambda m: print(m.replace("[tunnel]", "[gast]"), flush=True))
         print(f"[gast] Suche Spiel {tunnel.code} ueber Relay {args.relay} ...")
         try:
@@ -128,7 +141,10 @@ def main() -> None:
         slot, srt_port, srt_pass = join(sock, ctrl_addr, args.slot, token)
         srt_port = tunnel.local_port(srt_port - tunnel.host_base)
     else:
-        host_ip = socket.gethostbyname(args.host)
+        try:
+            host_ip = socket.gethostbyname(args.host)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"[gast] {args.host!r} ist keine erreichbare Adresse und kein Beitritts-Code ({e}).")
         ctrl_addr = (host_ip, args.port)
         slot, srt_port, srt_pass = join(sock, ctrl_addr, args.slot, token)
     print(f"[gast] Du bist Spieler {slot}")
@@ -174,6 +190,7 @@ def main() -> None:
                 quit_with("Kein Bild mehr vom Host seit 8 s - Verbindung beendet.")
                 return
 
+    writer = NetWriter(sock, ctrl_addr, slot, token)
     pipe = None
     if not args.no_video:
         dec = pick_decoder(args.decoder)
@@ -192,9 +209,8 @@ def main() -> None:
     try:
         if args.no_input:
             # trotzdem regelmaessig melden, damit der Host den Platz nicht freigibt
-            w = NetWriter(sock, ctrl_addr, slot, token)
             while True:
-                w.write(NEUTRAL)
+                writer.write(NEUTRAL)
                 time.sleep(1)
         else:
             from core import Config
@@ -205,7 +221,6 @@ def main() -> None:
                 import backend_windows as backend
             else:
                 import backend_linux as backend
-            writer = NetWriter(sock, ctrl_addr, slot, token)
             try:
                 print("[gast] F8 schaltet deine Tastatur auf Controller, F9 zeigt das ganze Spielbild")
                 backend.run(cfg, args.device, writer=writer, on_special=writer.toggle_overview)
@@ -222,6 +237,7 @@ def main() -> None:
     finally:
         quitting.set()
         signal.signal(signal.SIGINT, signal.SIG_IGN)   # beim Aufraeumen nicht nochmal unterbrechen
+        writer.leave()
         if pipe:
             pipe.stop()
 

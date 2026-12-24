@@ -96,6 +96,19 @@ def unpack_join(data: bytes) -> tuple[int, int] | None:
     return None
 
 
+# Austreten: Gast -> Host  b"SPX2" + Slot + Gast-Kennwort. Der Platz ist damit sofort wieder frei.
+# Aeltere Hosts kennen das Paket nicht und verwerfen es.
+def pack_leave(slot: int, token: int) -> bytes:
+    return _JOIN.pack(b"SPX2", slot, token)
+
+
+def unpack_leave(data: bytes) -> tuple[int, int] | None:
+    if len(data) == _JOIN.size and data[:4] == b"SPX2":
+        _, slot, token = _JOIN.unpack(data)
+        return slot, token
+    return None
+
+
 def pack_accept(slot: int, srt_port: int, passphrase: str) -> bytes:
     return _ACCEPT.pack(b"SPA2", slot, srt_port, passphrase.encode("ascii"))
 

@@ -20,6 +20,7 @@ import secrets
 import socket
 import struct
 import time
+from collections import Counter
 
 MAGIC = b"SPR1"
 T_REG, T_CODE, T_JOIN, T_PEER, T_NEWPEER, T_ERR, T_DATA, T_PUNCH, T_PUNCHACK, T_PING = range(1, 11)
@@ -77,6 +78,7 @@ class Relay:
     SESSION_TIMEOUT = 30.0
     GUEST_TIMEOUT = 60.0
     MAX_SESSIONS = 1000
+    MAX_GUESTS = 32      # pro Sitzung - sonst laesst sich mit einem gueltigen Code der Speicher fuellen
     # Fehlversuche beim Beitreten pro Absender-IP: im Schnitt 1 pro Sekunde, kurz bis zu 10.
     # Hinter einem Tunnel (playit.gg) kommen alle von 127.0.0.1 - dann gilt die Grenze fuer alle zusammen.
     # Bei ~41 Mio. Codes dauert Durchprobieren so im Schnitt Monate pro laufender Sitzung.
@@ -92,6 +94,7 @@ class Relay:
         self.sessions: dict[str, dict] = {}     # code -> {token, addr, locals, base, seen}
         self.by_token: dict[bytes, str] = {}
         self.guests: dict[bytes, dict] = {}     # gid -> {code, addr, seen}
+        self.guest_count: Counter = Counter()   # code -> Anzahl Gaeste
         self.fail_budget: dict[str, tuple[float, float]] = {}   # ip -> (verbleibend, Zeitpunkt)
         self.forwarded = 0
 
@@ -168,6 +171,10 @@ class Relay:
                 self.sock.sendto(pack(T_ERR, "Code unbekannt oder abgelaufen".encode()), addr)
                 return
             new = gid not in self.guests
+            if new and self.guest_count[code] >= self.MAX_GUESTS:
+                self.sock.sendto(pack(T_ERR, "Zu viele Gaeste mit diesem Code - bitte eine Minute warten".encode()), addr)
+                return
+            self.guest_count[code] += new
             self.guests[gid] = {"code": code, "addr": addr, "seen": now}
             if new:
                 self.log(f"Gast {addr[0]} tritt {code} bei")
@@ -193,6 +200,7 @@ class Relay:
         for gid in [g for g, v in self.guests.items()
                     if now - v["seen"] > self.GUEST_TIMEOUT or v["code"] not in self.sessions]:
             del self.guests[gid]
+        self.guest_count = Counter(g["code"] for g in self.guests.values())
         for ip in [i for i in self.fail_budget if self._budget(i, now) >= self.FAIL_BURST]:
             del self.fail_budget[ip]
 

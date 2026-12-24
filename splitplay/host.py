@@ -24,7 +24,7 @@ from pathlib import Path
 
 from common import (DEFAULT_PORT, config_path, END, FULL, HAVE_GI, LAYOUTS, NEUTRAL, OLD_JOIN, ROOT,
                     VERSION_MISMATCH, Pipeline, crop_for, default_layout, has_element, new_srt_passphrase,
-                    pack_accept, unpack_join, unpack_state, video_sink)
+                    pack_accept, unpack_join, unpack_leave, unpack_state, video_sink)
 
 IS_WIN = sys.platform == "win32"
 
@@ -193,6 +193,12 @@ class InputServer(threading.Thread):
             slot = self._assign(join[0], join[1], addr, now)
             self.sock.sendto(pack_accept(slot, self.port + slot, self.srt_pass[slot]) if slot else FULL, addr)
             return
+        leave = unpack_leave(data)
+        if leave:
+            client = self.clients.get(leave[0])
+            if client and client["token"] == leave[1]:
+                self._release(leave[0])
+            return
         parsed = unpack_state(data)
         if parsed:
             slot, token, seq, state, overview = parsed
@@ -211,10 +217,10 @@ class InputServer(threading.Thread):
             if seq > pad["seq"] or seq < 100 or now - pad["seen"] > 1.0:
                 pad["seq"] = seq
                 pad["writer"].write(state)
+                if self.on_overview and overview != self.overview.get(slot, False):
+                    self.overview[slot] = overview
+                    self.on_overview(slot, overview)
             pad["seen"] = now
-            if self.on_overview and overview != self.overview.get(slot, False):
-                self.overview[slot] = overview
-                self.on_overview(slot, overview)
 
     def _expire(self, now: float) -> None:
         for slot, pad in self.pads.items():
@@ -223,10 +229,17 @@ class InputServer(threading.Thread):
                 pad["writer"].write(NEUTRAL)
                 pad["active"] = False
         for slot in [s for s, c in self.clients.items() if now - c["seen"] > self.RELEASE]:
-            print(f"[host] Spieler {slot} hat das Spiel verlassen - Platz frei")
-            del self.clients[slot]
-            if self.on_overview and self.overview.pop(slot, False):
-                self.on_overview(slot, False)
+            self._release(slot)
+
+    def _release(self, slot: int) -> None:
+        print(f"[host] Spieler {slot} hat das Spiel verlassen - Platz frei")
+        del self.clients[slot]
+        pad = self.pads.get(slot)
+        if pad and pad["active"]:
+            pad["writer"].write(NEUTRAL)
+            pad["active"] = False
+        if self.on_overview and self.overview.pop(slot, False):
+            self.on_overview(slot, False)
 
     def goodbye(self) -> None:
         """Allen Gaesten sagen, dass das Spiel vorbei ist (mehrfach, UDP kann Pakete verlieren)."""
@@ -466,7 +479,10 @@ def main() -> None:
 
     slots = all_slots if args.local else args.serve
     view = ViewControl(args, slots, (width, height) if width else None)
-    server = InputServer(args.port, args.serve, args.srt_pass, on_overview=view.set_overview)
+    try:
+        server = InputServer(args.port, args.serve, args.srt_pass, on_overview=view.set_overview)
+    except OSError as e:
+        raise SystemExit(f"[host] UDP-Port {args.port} laesst sich nicht oeffnen ({e}). Laeuft splitplay schon?")
     server.start()
     print(f"[host] Mitspieler koennen beitreten:  python3 splitplay/guest.py <DEINE-IP>   (UDP-Port {args.port})")
     tunnel = None
@@ -476,8 +492,7 @@ def main() -> None:
             tunnel = TunnelHost(parse_relay(args.relay), args.port, direct=not args.no_direct,
                                 log=lambda m: print(m.replace("[tunnel]", "[host]"), flush=True))
             tunnel.start()
-            if tunnel.code_ready.wait(8):
-                print(f"[host] Beitritts-Code: {tunnel.code}", flush=True)
+            if tunnel.code_ready.wait(8):      # den Code selbst meldet der Tunnel
                 print(f"[host] Mitspieler geben den Code ein (Relay {args.relay})", flush=True)
             else:
                 print(f"[host] Relay {args.relay} antwortet nicht - Beitritt nur per IP moeglich", flush=True)
@@ -535,6 +550,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)   # beim Aufraeumen nicht nochmal unterbrechen
         server.goodbye()
         pipe.stop()
         for pad in server.pads.values():

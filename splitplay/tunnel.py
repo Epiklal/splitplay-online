@@ -249,6 +249,10 @@ class TunnelHost(_TunnelBase):
             if t == T_CODE:
                 code = body.decode("ascii", "replace")
                 if code != self.code:
+                    # auch spaeter noch melden: Relay erst jetzt erreichbar oder neu gestartet
+                    if self.code:
+                        self.log("[tunnel] Der Relay hat einen neuen Code vergeben, der alte gilt nicht mehr")
+                    self.log(f"[tunnel] Beitritts-Code: {code}")
                     self.code = code
                     self.code_ready.set()
                 return
@@ -292,15 +296,19 @@ class TunnelGuest(_TunnelBase):
         self.host_base: int | None = None
         self.error: str | None = None
         self.ready = threading.Event()
+        self.host_heard = False       # schon ein Paket vom Host bekommen?
         self.chan: dict[int, socket.socket] = {}
         self.app_addr: dict[int, tuple] = {}
+
+    def _join(self) -> None:
+        c = self.code.encode()
+        self.send(pack(T_JOIN, bytes([len(c)]) + c + self.gid + pack_addrs(self.local_candidates())), self.relay)
 
     def connect(self, timeout: float = 15.0) -> None:
         self.start()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline and not self.ready.is_set():
-            c = self.code.encode()
-            self.send(pack(T_JOIN, bytes([len(c)]) + c + self.gid + pack_addrs(self.local_candidates())), self.relay)
+            self._join()
             self.ready.wait(0.5)
         if self.error:
             raise ConnectionError(self.error)
@@ -318,7 +326,7 @@ class TunnelGuest(_TunnelBase):
             return s.getsockname()[1]
 
     def run(self) -> None:
-        last_ping = 0.0
+        last_ping = last_join = 0.0
         while not self.stop_event.is_set():
             with self.lock:
                 events = self.sel.select(timeout=0.05)
@@ -343,6 +351,10 @@ class TunnelGuest(_TunnelBase):
                               self.path.target(self.relay, time.monotonic()))
             now = time.monotonic()
             if self.ready.is_set():
+                if not self.host_heard and not self.error and now - last_join >= 1.0:
+                    # Die Meldung des Relays an den Host kann verloren gehen - wiederholen, bis er sich meldet
+                    last_join = now
+                    self._join()
                 if now - last_ping >= 2.0:
                     last_ping = now
                     self.send(pack(T_PING, self.gid), self.relay)   # haelt den Platz beim Relay
@@ -367,6 +379,7 @@ class TunnelGuest(_TunnelBase):
                 return
         if body[:8] != self.gid:
             return
+        self.host_heard = True
         if t == T_DATA and len(body) >= 10:
             if addr != self.relay:
                 self.path.last_direct = now
