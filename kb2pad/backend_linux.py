@@ -160,6 +160,9 @@ def run(cfg: Config, device_paths: list[str] | None, debug: bool = False, writer
                 except OSError:
                     print(f"  ! Geraet weg: {dev.path}")
                     del fds[fd]
+                    devices.remove(dev)
+                    if mapper.active:       # sonst bleiben gedrueckte Tasten haengen und die Maus gefangen
+                        set_active(False)
                     continue
                 for ev in events:
                     if ev.type == e.EV_KEY and ev.value in (0, 1):  # 2 = Auto-Repeat ignorieren

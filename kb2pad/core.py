@@ -250,10 +250,9 @@ def dump_config(cfg: Config) -> str:
     """Config als TOML-Text (gleiches Format wie config.toml)."""
     lines = ["# kb2pad / splitplay - eigene Tastenbelegung (vom splitplay-Fenster gespeichert)", "",
              "[general]",
-             f"toggle_key = {_toml_val(cfg.toggle_key)}"]
-    if cfg.overview_key:
-        lines.append(f"overview_key = {_toml_val(cfg.overview_key)}")
-    lines += [f"start_active = {_toml_val(cfg.start_active)}",
+             f"toggle_key = {_toml_val(cfg.toggle_key)}",
+             f"overview_key = {_toml_val(cfg.overview_key or '')}",
+             f"start_active = {_toml_val(cfg.start_active)}",
               f"tick_rate = {_toml_val(cfg.tick_rate)}",
               f"modifier_key = {_toml_val(cfg.modifier_key or '')}",
               f"modifier_scale = {_toml_val(cfg.modifier_scale)}",
