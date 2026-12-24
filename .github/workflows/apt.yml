@@ -48,7 +48,7 @@ jobs:
           mkdir -p site/apt/pool
           cp dist/*.deb site/apt/pool/
           # nur die letzten 5 Versionen behalten
-          ls -1t site/apt/pool/*.deb | tail -n +6 | xargs -r rm -f
+          ls -1 site/apt/pool/*.deb | sort -rV | tail -n +6 | xargs -r rm -f
           cp packaging/splitplay-archive.gpg site/apt/splitplay-archive.gpg
           cp packaging/splitplay.sources site/apt/splitplay.sources
           touch site/.nojekyll
