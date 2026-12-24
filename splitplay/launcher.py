@@ -50,9 +50,10 @@ class LaunchError(Exception):
 # ---------------------------------------------------------------- Einstellungen
 def load_settings() -> dict:
     try:
-        return json.loads(SETTINGS.read_text())
+        s = json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
         return {}
+    return s if isinstance(s, dict) else {}
 
 
 def save_settings(s: dict) -> None:
@@ -154,10 +155,15 @@ def setup_game(game: steamlib.Game, log=print, remove: bool = False) -> bool:
     """Traegt den Wrapper in die Startoptionen ein (bzw. entfernt ihn).
     Steam muss dafuer kurz beendet werden. Gibt True zurueck, wenn Steam neu gestartet werden muss."""
     root = steamlib.find_steam_root()
-    old = steamlib.get_launch_options(root, game.appid)
-    new = steamlib.without_wrapper(old, str(WRAPPER)) if remove else steamlib.with_wrapper(old, str(WRAPPER))
+
+    def options() -> tuple[str, str]:
+        old = steamlib.get_launch_options(root, game.appid)
+        return old, steamlib.without_wrapper(old, str(WRAPPER)) if remove else steamlib.with_wrapper(old, str(WRAPPER))
+    old, new = options()
     if new == old:
         return False
+    if not steamlib.localconfig_path(root):
+        raise LaunchError("Die Steam-Einstellungen (localconfig.vdf) fehlen. Bitte einmal bei Steam anmelden.")
     running = steamlib.running_game()
     if running:
         raise LaunchError("Gerade laeuft ein Spiel. Bitte erst beenden - Steam muss fuer die Einrichtung kurz neu starten.")
@@ -166,6 +172,8 @@ def setup_game(game: steamlib.Game, log=print, remove: bool = False) -> bool:
         log("Steam wird kurz beendet ...")
         if not steamlib.shutdown_steam():
             raise LaunchError("Steam hat sich nicht beendet. Bitte Steam selbst schliessen und nochmal versuchen.")
+        # Steam schreibt gerade geaenderte Startoptionen erst beim Beenden auf die Platte
+        old, new = options()
     steamlib.set_launch_options(root, game.appid, new)
     log(f"Startoptionen von {game.name}: {new or '(leer)'}")
     return was_running
@@ -252,17 +260,25 @@ def cli(argv: list[str]) -> None:
     sub = ap.add_subparsers(dest="cmd")
     g = sub.add_parser("games", help="Installierte Spiele auflisten")
     g.add_argument("--all", action="store_true", help="Auch Spiele ohne Splitscreen")
-    p = sub.add_parser("play", help="Spiel starten und hosten")
+    p = sub.add_parser("play", help="Spiel starten und hosten", epilog="Weitere Optionen (nach --) gehen an host.py.")
     p.add_argument("game", help="Name (oder Teil davon) oder AppId")
     p.add_argument("--players", type=int, choices=[2, 3, 4])
     p.add_argument("--quality", choices=list(QUALITIES), help="Bild pro Spieler (weniger = weniger GPU-Last)")
-    p.add_argument("host_args", nargs=argparse.REMAINDER, help="weitere Optionen fuer host.py (nach --)")
     j = sub.add_parser("join", help="Einem Spiel beitreten")
     j.add_argument("host")
     j.add_argument("guest_args", nargs=argparse.REMAINDER)
     r = sub.add_parser("remove", help="splitplay aus den Startoptionen eines Spiels entfernen")
     r.add_argument("game")
-    args = ap.parse_args(argv)
+    # Nicht mit nargs=REMAINDER: das wuerde nach dem Spielnamen auch --players und --quality verschlucken
+    extra: list[str] = []
+    if argv[:1] == ["play"]:
+        if "--" in argv:
+            extra = argv[argv.index("--") + 1:]
+            argv = argv[:argv.index("--")]
+        args, rest = ap.parse_known_args(argv)
+        extra = rest + extra
+    else:
+        args = ap.parse_args(argv)
 
     try:
         if args.cmd == "games":
@@ -282,7 +298,6 @@ def cli(argv: list[str]) -> None:
                 if input(f"Fuer {game.name} muss Steam einmal kurz neu starten. Weiter? [J/n] ").strip().lower() not in ("", "j", "y", "ja"):
                     return
             start_game(game, players)
-            extra = [a for a in args.host_args if a != "--"]
             os.execv(sys.executable, host_command(players, settings, extra))
         elif args.cmd == "join":
             extra = [a for a in args.guest_args if a != "--"]

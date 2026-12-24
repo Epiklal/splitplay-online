@@ -143,11 +143,15 @@ def read_appinfo_categories(root: Path, wanted: set[int] | None = None) -> dict[
     if not f.exists():
         return {}
     data = f.read_bytes()
-    magic, _universe = struct.unpack_from("<II", data, 0)
+    try:
+        magic, _universe = struct.unpack_from("<II", data, 0)
+        if magic == 0x07564429:
+            strtab_off = struct.unpack_from("<q", data, 8)[0]
+            count = struct.unpack_from("<I", data, strtab_off)[0]
+    except struct.error:        # leer oder abgeschnitten, z.B. weil Steam die Datei gerade neu schreibt
+        return {}
     if magic == 0x07564429:
-        strtab_off = struct.unpack_from("<q", data, 8)[0]
         pos = 16
-        count = struct.unpack_from("<I", data, strtab_off)[0]
         strings = data[strtab_off + 4:].split(b"\x00", count)[:count]
         strings = [s.decode("utf-8", "replace") for s in strings]
     elif magic == 0x07564428:
@@ -264,12 +268,13 @@ def installed_games(root: Path | None = None) -> list[Game]:
                 st = _ci_get(vdf_loads(acf.read_text(encoding="utf-8", errors="replace")), "AppState", {})
                 appid = int(st.get("appid", 0))
                 name = st.get("name", f"App {appid}")
+                last_played = int(st.get("LastPlayed", 0) or 0)
             except (OSError, ValueError):
                 continue
             if not appid or appid in _TOOL_IDS or _TOOL_NAME.match(name):
                 continue
             games[appid] = Game(appid, name, lib / "steamapps" / "common" / st.get("installdir", ""),
-                                last_played=int(st.get("LastPlayed", 0) or 0))
+                                last_played=last_played)
     cats = read_appinfo_categories(root, set(games))
     for appid, g in games.items():
         g.categories = cats.get(appid, set())
@@ -307,7 +312,8 @@ def set_launch_options(root: Path, appid: int, options: str) -> Path:
     p = localconfig_path(root)
     if not p:
         raise RuntimeError("localconfig.vdf nicht gefunden - war Steam schon einmal angemeldet?")
-    text = p.read_text(encoding="utf-8", errors="replace")
+    # surrogateescape: ungueltige Bytes (z.B. in Freundesnamen) unveraendert zurueckschreiben
+    text = p.read_text(encoding="utf-8", errors="surrogateescape")
     bak = p.with_name(p.name + ".splitplay.bak")
     if not bak.exists():
         shutil.copy2(p, bak)
@@ -319,7 +325,8 @@ def set_launch_options(root: Path, appid: int, options: str) -> Path:
     key = next((k for k in app if k.lower() == "launchoptions"), "LaunchOptions")
     app[key] = options
     tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(vdf_dumps(cfg), encoding="utf-8")
+    tmp.write_text(vdf_dumps(cfg), encoding="utf-8", errors="surrogateescape")
+    shutil.copymode(p, tmp)
     os.replace(tmp, p)
     return p
 

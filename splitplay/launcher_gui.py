@@ -26,6 +26,7 @@ class App:
         self.root = root
         self.proc: subprocess.Popen | None = None
         self.proc_kind = ""
+        self.starting = False       # Spiel wird gerade vorbereitet (Steam-Neustart), noch kein Prozess da
         self.q: queue.Queue = queue.Queue()
         self.settings = launcher.load_settings()
         self.games: list[steamlib.Game] = []
@@ -65,12 +66,11 @@ class App:
         nb.add(self.keys_frame, text="  Tasten  ")
         self._build_host()
         self._build_join()
-        from keys_tab import KeysTab
-        self.keys = KeysTab(self.keys_frame, self, {"BG": BG, "PANEL": PANEL, "FG": FG, "UI": UI})
-
         self.log = tk.Text(root, height=8, bg=PANEL, fg=FG, insertbackground=FG, relief="flat",
                            font=(MONO, 9), wrap="word", state="disabled", padx=8, pady=6)
         self.log.pack(fill="x", padx=18, pady=(8, 14))
+        from keys_tab import KeysTab
+        self.keys = KeysTab(self.keys_frame, self, {"BG": BG, "PANEL": PANEL, "FG": FG, "UI": UI})
 
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         root.after(100, self._poll)
@@ -123,7 +123,8 @@ class App:
 
         frame = ttk.Frame(t)
         frame.pack(fill="both", expand=True, pady=8)
-        self.tree = ttk.Treeview(frame, columns=("tags",), show="tree headings", selectmode="browse")
+        # height = Mindestzeilen: mit den vorgegebenen 10 bliebe fuer das Log unten kein Platz
+        self.tree = ttk.Treeview(frame, columns=("tags",), show="tree headings", selectmode="browse", height=4)
         self.tree.heading("#0", text="Spiel", anchor="w")
         self.tree.heading("tags", text="Steam-Eigenschaften", anchor="w")
         self.tree.column("#0", width=380)
@@ -200,7 +201,7 @@ class App:
         return next((g for g in self.games if g.appid == int(sel[0])), None)
 
     def play(self):
-        if self.proc:
+        if self.proc or self.starting:
             return
         game = self.selected_game()
         if not game:
@@ -235,7 +236,9 @@ class App:
                                        "Steam muss dazu einmal kurz neu starten.\n\n"
                                        "Ohne splitplay startet das Spiel weiterhin ganz normal.\n\nWeiter?"):
                 return
+        self.starting = True
         self.play_btn.state(["disabled"])
+        self.join_btn.state(["disabled"])
         self.write(f"--- {game.name} mit {players} Spielern ---")
 
         def work():
@@ -276,7 +279,7 @@ class App:
         self.join_stop = ttk.Button(t, text="Verbindung trennen", command=self.stop)
 
     def join(self):
-        if self.proc:
+        if self.proc or self.starting:
             return
         host = self.host_ip.get().strip()
         if not host:
@@ -301,6 +304,7 @@ class App:
     # ------------------------------------------------------------ Prozesse
     def spawn(self, kind: str, cmd: list[str]):
         kw = {}
+        self.starting = False
         if sys.platform == "win32":
             kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -322,7 +326,8 @@ class App:
         threading.Thread(target=reader, daemon=True).start()
 
     def stop(self):
-        if not self.proc:
+        proc = self.proc        # kann waehrend des Dialogs von selbst enden (dann ist self.proc None)
+        if not proc:
             return
         if self.proc_kind == "host":
             if messagebox.askyesno("splitplay", "Spiel auch beenden?\n\nDas Spiel läuft unsichtbar weiter, "
@@ -331,9 +336,9 @@ class App:
                 launcher.stop_gamescope()
         try:
             if sys.platform == "win32":
-                self.proc.send_signal(signal.CTRL_BREAK_EVENT)
+                proc.send_signal(signal.CTRL_BREAK_EVENT)
             else:
-                self.proc.send_signal(signal.SIGINT)
+                proc.send_signal(signal.SIGINT)
         except OSError:
             pass
 
@@ -357,7 +362,9 @@ class App:
                 elif kind == "error":
                     self.write(f"Fehler: {data}")
                     messagebox.showerror("splitplay", data)
+                    self.starting = False
                     self.play_btn.state(["!disabled"])
+                    self.join_btn.state(["!disabled"])
                 elif kind == "spawn":
                     self.spawn(*data)
                 elif kind == "exit":
@@ -390,14 +397,15 @@ class App:
         if getattr(self, "keys", None) and self.keys.dirty:
             if messagebox.askyesno("splitplay", "Die Tastenbelegung ist noch nicht gespeichert. Jetzt speichern?"):
                 self.keys.save()
-        if self.proc:
+        proc = self.proc
+        if proc:
             if not messagebox.askyesno("splitplay", "splitplay läuft noch. Trotzdem schließen?"):
                 return
             self.stop()
             try:
-                self.proc.wait(5)
+                proc.wait(5)
             except subprocess.TimeoutExpired:
-                self.proc.kill()
+                proc.kill()
         self.root.destroy()
 
 

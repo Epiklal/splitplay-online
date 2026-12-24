@@ -108,7 +108,12 @@ def _event_to_key(event) -> str | None:
 class KeysTab:
     def __init__(self, frame: ttk.Frame, app, colors: dict):
         self.frame, self.app, self.c = frame, app, colors
-        self.cfg = Config.load(config_path())
+        try:
+            self.cfg = Config.load(config_path())
+        except Exception as e:  # noqa: BLE001 - kaputte Datei darf nicht das ganze Fenster verhindern
+            self.cfg = Config.load(DEFAULT_CONFIG)
+            app.write(f"Tastenbelegung {config_path()} ist fehlerhaft ({e}). Angezeigt wird die Standard-Belegung.")
+            app.write("Bitte im Reiter Tasten neu speichern oder auf Standard zurücksetzen.")
         self.dirty = False
         self.rows: dict[str, ttk.Label] = {}
         self._build()
