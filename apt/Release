@@ -1,20 +1,20 @@
-Date: Fri, 11 Dec 2026 20:52:27 +0000
+Date: Fri, 25 Dec 2026 04:11:20 +0000
 Description: splitplay Paketquelle
 Label: splitplay
 Origin: splitplay
 MD5Sum:
- ed4599f2311ecaa335150c9f3142aae5             2474 Packages
- 85a2dc8fe096e6bb7ffa8cccbd4f8d2e              960 Packages.gz
- 5a18517dd8e5535a1c65efdde24dde3c              108 Release
+ ed2d05ccec299b81b266f8a142253b6b             3711 Packages
+ fd5d8c3428c3dd9153c1a3f41ccaa136             1156 Packages.gz
+ b622ef828dd48611b18dd5be804166ae              108 Release
 SHA1:
- df8b31f487df1364f498ad5419693fcbdc507d87             2474 Packages
- 3ac09e4ff5999d770d1e519e3ab4e5f9e4f82c33              960 Packages.gz
- 43d2cb2b1b7fec387f0f35cab2c25eca9b5f2d19              108 Release
+ 8a3c84d69ce581771e9b2c58d7f6a84772ff37e1             3711 Packages
+ aca8517d7cc683c4508baeb7e5954e342e473cb7             1156 Packages.gz
+ 1c78844eca33e1745c70a7112ff1423976a05443              108 Release
 SHA256:
- cca0fd3c3b177c5502ce2df5df39b8440c773754d2c6753cd692154d347ae237             2474 Packages
- 364e39651eab4ce8de4bd0bd9e46ba5612ca1ebc0c2b2cc80f7b7aae061527d1              960 Packages.gz
- 1d212ca629a40d3757e1bec5bac4f45e474778bbc3d7ead2269029d885204f15              108 Release
+ b09612b5bcc886f95d7cb4aaaf89c16810d45937cb380d76074124ce211ab90c             3711 Packages
+ 7410c3427ef8c57adc40c0a8a8d3d525bf2fc2f8b861781889481d1950f02c6b             1156 Packages.gz
+ 309db5590e444894cb6b79ce4aa06cea555723279996bf109b322873836c7dd1              108 Release
 SHA512:
- 41ffb9e066e11c6e52a20b0050cec7d469695fc6d3e8e46f4beffa08d6c7363a66218d0e814828512bda7bbe6e3338f13c652ce5872320930de3fbe41bf9a01c             2474 Packages
- 085a4cc3e944503110125882edc0716587eb7199fe444eb5b4fe117441208ea838448bac1e21020335b53527b2e9c32a48e30ef2a0c9cf4c6601837b7c1214c7              960 Packages.gz
- 9d3487bca9a4571f295c5e983e1e03f0079edfc828725f9315fdc973bc81522301a97a3d962b867100da044f8b739c7e183e209fa58068f47ae4c0862fceabca              108 Release
+ fd8609ab34b175ba680392f04414a4ce5deacc2cc96c1fcd1d9490e25a77cd47f84f094dd25b7bb92e407a2cf9586104684d82debdd0b61fc4aaa7796fdc9a0c             3711 Packages
+ fcba1ce26509cd53c42314c33ecddc1e8269bc535773aeedbea6c55239d142c71640d8a73ec1116f50ccf714b0cb524f0096cb7e43e8c00c94d7aa8c4bdde24e             1156 Packages.gz
+ 3e8d2a316383963786d862818a9ad0c5f6e7aeb65f9b0538f06bd696cd3261a736f12c8a51a4202726d690d0bb7a3b5a01441f3066c152e3ab6bb4ad452681f9              108 Release
