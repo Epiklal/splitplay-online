@@ -25,7 +25,8 @@ if [ "$1" = configure ]; then
         echo "splitplay: Fuer Tastatur + Maus als Controller einmal ausfuehren:"
         echo "    sudo usermod -aG input \$USER   (danach ab- und wieder anmelden)"
     fi
-    command -v gamescope >/dev/null 2>&1 || \
+    # Debian legt gamescope nach /usr/games, das steht bei root nicht im PATH
+    command -v gamescope >/dev/null 2>&1 || [ -x /usr/games/gamescope ] || \
         echo "splitplay: gamescope fehlt - nur zum Hosten noetig (Installation siehe README)."
 fi
 exit 0
