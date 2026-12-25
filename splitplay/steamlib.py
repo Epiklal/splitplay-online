@@ -3,7 +3,8 @@
 Alles lokal aus den Steam-Dateien, ohne Internetanfragen:
   steamapps/libraryfolders.vdf      -> Bibliotheksordner
   steamapps/appmanifest_*.acf       -> installierte Spiele
-  appcache/appinfo.vdf (binaer)     -> Store-Kategorien (Splitscreen, Remote Play Together ...)
+  appcache/appinfo/appinfo_*.vdf (binaer, frueher appcache/appinfo.vdf)
+                                    -> Store-Kategorien (Splitscreen, Remote Play Together ...)
   userdata/<id>/config/localconfig.vdf -> Startoptionen pro Spiel
 """
 
@@ -15,6 +16,7 @@ import shutil
 import struct
 import sys
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -136,53 +138,80 @@ def current_user(root: Path) -> str | None:
     return max(dirs, key=lambda d: d.stat().st_mtime).name if dirs else None
 
 
-# ---------------------------------------------------------------- appinfo.vdf (binaer)
+# ---------------------------------------------------------------- appinfo (binaer)
 def read_appinfo_categories(root: Path, wanted: set[int] | None = None) -> dict[int, set[int]]:
-    """appid -> Menge der Store-Kategorie-IDs. Unterstuetzt appinfo v28 und v29."""
-    f = root / "appcache" / "appinfo.vdf"
-    if not f.exists():
-        return {}
-    data = f.read_bytes()
-    try:
-        magic, _universe = struct.unpack_from("<II", data, 0)
-        if magic == 0x07564429:
-            strtab_off = struct.unpack_from("<q", data, 8)[0]
-            count = struct.unpack_from("<I", data, strtab_off)[0]
-    except struct.error:        # leer oder abgeschnitten, z.B. weil Steam die Datei gerade neu schreibt
-        return {}
-    if magic == 0x07564429:
-        pos = 16
-        strings = data[strtab_off + 4:].split(b"\x00", count)[:count]
-        strings = [s.decode("utf-8", "replace") for s in strings]
-    elif magic == 0x07564428:
+    """appid -> Menge der Store-Kategorie-IDs.
+
+    Neuere Steam-Versionen verteilen die Daten auf appcache/appinfo/appinfo_00.vdf bis _ff.vdf, aeltere haben
+    nur appcache/appinfo.vdf. Liegt beides da, gilt der Ordner: die alte Datei kann ein Rest von frueher sein."""
+    cache = root / "appcache"
+    result: dict[int, set[int]] = {}
+    for f in [cache / "appinfo.vdf", *sorted((cache / "appinfo").glob("appinfo_*.vdf"))]:
+        try:
+            data = f.read_bytes()
+        except OSError:            # gibt es nicht, oder Steam tauscht die Datei gerade aus
+            continue
+        try:
+            for appid, start, end, strings in _appinfo_apps(data):
+                if wanted is not None and appid not in wanted:
+                    continue
+                try:
+                    result[appid] = _store_categories(_parse_binkv(data, start, end, strings))
+                except (struct.error, IndexError, ValueError):     # nur dieses Spiel ist unlesbar
+                    pass
+        except struct.error:       # leer oder abgeschnitten, z.B. weil Steam die Datei gerade neu schreibt
+            pass
+    return result
+
+
+def _appinfo_apps(data: bytes) -> Iterator[tuple[int, int, int, list[str] | None]]:
+    """Liefert pro App (appid, Anfang, Ende, Zeichenketten-Tabelle) der KeyValues in data.
+    Unbekannte Formate liefern nichts, abgeschnittene Daten enden mit struct.error."""
+    magic = struct.unpack_from("<I", data, 0)[0]
+    if magic == 0x0756442A:
+        # Kopf (11 x uint32): Magic, Universum, Nummer der Datei, Anzahl Dateien, Anzahl Apps, Bytes der App-Tabelle,
+        #   Anzahl Zeichenketten, Bytes der Zeichenketten, Bytes der Daten, zwei Werte unbekannter Bedeutung
+        # App-Tabelle: appid, Position in den Daten, Groesse, Laenge der Metadaten, Metadaten (64 Bytes, selten mehr)
+        # Daten pro App: SHA1 der KeyValues (20 Bytes), KeyValues
+        count, table_size, _, strings_size = struct.unpack_from("<4I", data, 16)
+        pos = 44
+        strings_off = pos + table_size
+        data_off = strings_off + strings_size
+        strings = _split_strings(data[strings_off:data_off])
+        for _ in range(count):
+            appid, off, size, meta_size = struct.unpack_from("<4I", data, pos)
+            pos += 16 + meta_size
+            yield appid, data_off + off + 20, data_off + off + size, strings
+    elif magic in (0x07564428, 0x07564429):
         strings = None
         pos = 8
-    else:
-        return {}
+        if magic == 0x07564429:
+            strings_off = struct.unpack_from("<q", data, 8)[0]
+            count = struct.unpack_from("<I", data, strings_off)[0]
+            strings = _split_strings(data[strings_off + 4:])[:count]
+            pos = 16
+        while True:
+            appid, size = struct.unpack_from("<II", data, pos)
+            if appid == 0:
+                return
+            start = pos + 8
+            pos = start + size
+            # davor: state, updated, token, sha1, change, bin-sha1
+            yield appid, start + 4 + 4 + 8 + 20 + 4 + 20, pos, strings
 
-    result: dict[int, set[int]] = {}
-    while pos + 8 <= len(data):
-        appid, size = struct.unpack_from("<II", data, pos)
-        if appid == 0:
-            break
-        start = pos + 8
-        end = start + size
-        if wanted is None or appid in wanted:
-            kv_start = start + 4 + 4 + 8 + 20 + 4 + 20   # state, updated, token, sha1, change, bin-sha1
-            try:
-                kv = _parse_binkv(data, kv_start, end, strings)
-                common = _ci_get(_ci_get(kv, "appinfo", kv), "common", {})
-                cats = _ci_get(common, "category", {}) or {}
-                ids = set()
-                for k in cats:
-                    m = re.match(r"category_(\d+)", k)
-                    if m:
-                        ids.add(int(m.group(1)))
-                result[appid] = ids
-            except (struct.error, IndexError, UnicodeDecodeError):
-                pass
-        pos = end
-    return result
+
+def _split_strings(raw: bytes) -> list[str]:
+    # Der Rest hinter dem letzten Nullbyte zaehlt nicht: aus category_39 wuerde sonst abgeschnitten category_3
+    return [s.decode("utf-8", "replace") for s in raw.split(b"\x00")[:-1]]
+
+
+def _store_categories(kv: dict) -> set[int]:
+    node = _ci_get(kv, "appinfo", kv)
+    for key in ("common", "category"):
+        node = _ci_get(node, key) if isinstance(node, dict) else None
+    if not isinstance(node, dict):
+        return set()
+    return {int(m.group(1)) for m in (re.match(r"category_(\d+)", k) for k in node) if m}
 
 
 def _parse_binkv(data: bytes, pos: int, end: int, strings: list[str] | None) -> dict:
