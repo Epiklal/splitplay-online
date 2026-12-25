@@ -16,6 +16,8 @@ splitplay macht daraus ein Gefühl wie bei einem normalen Online-Spiel:
 - **Beitreten per IP oder per Code** (`KATZE-MOND-4821`), auch ohne Portfreigabe.
 - **Spiele-Starter** mit deiner Steam-Bibliothek: Splitscreen-Spiele werden erkannt, ein Klick startet alles.
 
+![Schema: Das geteilte Spielbild vom Host wird auf vier Bildschirme verteilt](docs/bilder/schema.gif)
+
 | | |
 |---|---|
 | **Host** | Linux mit Steam und gamescope |
@@ -69,7 +71,11 @@ Entfernen: `./install.sh --uninstall`.
 Beim ersten Mal trägt splitplay sich in die Steam-Startoptionen des Spiels ein, Steam startet dafür einmal kurz neu.
 Startest du das Spiel normal über Steam, läuft es weiterhin ganz normal.
 
+![Reiter „Spiel starten“ mit Spieleliste, Spieleranzahl und Bildqualität](docs/bilder/starten.png)
+
 **Mitspieler („Beitreten“):** IP oder Beitritts-Code des Hosts eingeben, **Beitreten**.
+
+![Reiter „Beitreten“ mit Beitritts-Code und Relay-Server](docs/bilder/beitreten.png)
 
 ### 3. Spielen
 
@@ -79,6 +85,9 @@ Startest du das Spiel normal über Steam, läuft es weiterhin ganz normal.
 | **F9** | Übersicht: ganzes Spielbild mit allen Spielern / zurück zum eigenen Bild |
 
 Die Belegung (WASD, Maus = Kamera, Leertaste = A, …) lässt sich im Reiter **Tasten** ändern.
+
+![Reiter „Tasten“ mit der Belegung für Bewegung und Kamera](docs/bilder/tasten.png)
+
 Beendet der Host das Spiel, schließt sich splitplay bei allen Mitspielern von selbst.
 
 ## Verbindung
